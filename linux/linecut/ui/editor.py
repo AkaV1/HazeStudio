@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPixmap, QShortcut, QDrag
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+from PySide6.QtWidgets import (QApplication, QComboBox, QMenu, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QMessageBox, QPushButton, QSlider, QSplitter, QTabWidget, QToolButton, QVBoxLayout,
                                QWidget, QListView)
 
@@ -29,8 +29,13 @@ from .timeline import Timeline
 
 
 class MediaList(QListWidget):
+    remove_requested = Signal(str)
+
     def __init__(self):
         super().__init__()
+        self.setUniformItemSizes(True)
+        self.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.setViewMode(QListView.ViewMode.IconMode)
         self.setIconSize(QSize(88, 56))
         self.setGridSize(QSize(104, 92))
@@ -39,6 +44,15 @@ class MediaList(QListWidget):
         self.setWordWrap(True)
         self.setDragEnabled(True)
         self.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and self.currentItem() is not None:
+            self.remove_requested.emit(self.currentItem().data(Qt.ItemDataRole.UserRole))
+            return
+        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.currentItem() is not None:
+            self.itemDoubleClicked.emit(self.currentItem())
+            return
+        super().keyPressEvent(e)
 
     def mimeData(self, items):
         md = QMimeData()
@@ -277,6 +291,8 @@ class Editor(QWidget):
         # --- zona central
         self.media_list = MediaList()
         self.media_list.itemDoubleClicked.connect(lambda it: self.add_media_clip(it.data(Qt.ItemDataRole.UserRole)))
+        self.media_list.remove_requested.connect(self.remove_media)
+        self.media_list.customContextMenuRequested.connect(self._media_menu)
         left = QTabWidget()
         mw = QWidget()
         ml = QVBoxLayout(mw)
@@ -285,7 +301,8 @@ class Editor(QWidget):
         imp.setObjectName("accent")
         imp.clicked.connect(self.import_dialog)
         ml.addWidget(imp)
-        hint = QLabel("Doble clic o arrastra a la línea de tiempo")
+        hint = QLabel("Doble clic o arrastra a la línea de tiempo · Supr para quitar")
+        hint.setWordWrap(True)
         hint.setStyleSheet("color:#8b8b97;font-size:11px;")
         ml.addWidget(hint)
         ml.addWidget(self.media_list, 1)
@@ -328,6 +345,7 @@ class Editor(QWidget):
         self.timeline.canvas.seek.connect(self.set_time)
         self.timeline.canvas.select.connect(self.select)
         self.assets.updated.connect(self.timeline.canvas.update)
+        self.assets.updated.connect(self._media_icons)
         bottom = QWidget()
         bl = QVBoxLayout(bottom)
         bl.setContentsMargins(0, 0, 0, 0)
@@ -485,15 +503,73 @@ class Editor(QWidget):
     def _fill_media(self):
         self.media_list.clear()
         for mid, m in self.doc.data["media"].items():
-            it = QListWidgetItem(m["name"][:16])
+            if m.get("removed") and not self.doc.media_uses(mid):
+                continue
+            dur = "" if m["kind"] == "image" else f"\n{fmt_time(m['duration'])}"
+            it = QListWidgetItem(m["name"][:14] + dur)
             it.setData(Qt.ItemDataRole.UserRole, mid)
-            it.setToolTip(f"{m['name']}  ·  {fmt_time(m['duration'])}")
-            pm = self.assets.poster(mid, 56) if m["kind"] != "audio" else None
-            if pm:
-                it.setIcon(QIcon(pm))
-            else:
-                it.setText("♪ " + m["name"][:14])
+            it.setToolTip(f"{m['name']}  ·  {fmt_time(m['duration'])}" if m["kind"] != "image" else m["name"])
+            if m["kind"] == "audio":
+                it.setText("♪ " + it.text())
             self.media_list.addItem(it)
+        self._media_icons()
+
+    def _sync_media(self):
+        """Tras deshacer/rehacer puede volver a hacer falta mostrar (u ocultar) un medio quitado."""
+        d = self.doc.data["media"]
+        if not any(m.get("removed") for m in d.values()) and self.media_list.count() == len(d):
+            return
+        want = [mid for mid, m in d.items() if not m.get("removed") or self.doc.media_uses(mid)]
+        have = [self.media_list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.media_list.count())]
+        if want != have:
+            self._fill_media()
+
+    def _media_icons(self):
+        """Pone las miniaturas que ya están calculadas (se calculan en segundo plano)."""
+        if not self.doc:
+            return
+        for i in range(self.media_list.count()):
+            it = self.media_list.item(i)
+            if not it.icon().isNull():
+                continue
+            mid = it.data(Qt.ItemDataRole.UserRole)
+            m = self.doc.data["media"].get(mid)
+            if m and m["kind"] != "audio":
+                pm = self.assets.poster(mid, 56)
+                if pm:
+                    it.setIcon(QIcon(pm))
+
+    def _media_menu(self, pos):
+        it = self.media_list.itemAt(pos)
+        if it is None:
+            return
+        mid = it.data(Qt.ItemDataRole.UserRole)
+        m = QMenu(self)
+        a_add = m.addAction("Añadir en el cabezal")
+        a_end = m.addAction("Añadir al final")
+        m.addSeparator()
+        a_del = m.addAction("Quitar del proyecto")
+        act = m.exec(self.media_list.viewport().mapToGlobal(pos))
+        if act is a_add:
+            self.add_media_clip(mid)
+        elif act is a_end:
+            self.add_media_clip(mid, self.doc.duration)
+        elif act is a_del:
+            self.remove_media(mid)
+
+    def remove_media(self, mid: str):
+        m = self.doc.data["media"].get(mid)
+        if not m:
+            return
+        n = self.doc.media_uses(mid)
+        if n:
+            r = QMessageBox.question(self, "Quitar medio",
+                                     f"«{m['name']}» se usa en {n} clip{'s' if n != 1 else ''} de la línea de tiempo.\n"
+                                     "Se quitarán también (puedes deshacerlo con Ctrl+Z).")
+            if r != QMessageBox.StandardButton.Yes:
+                return
+        self.doc.remove_media(mid)
+        self._fill_media()
 
     # ------------------------------------------------------------- estado
     def selected_clip(self):
@@ -509,6 +585,7 @@ class Editor(QWidget):
         if self.sel and not self.doc.clip(self.sel):
             self.sel = None
         self.t = min(self.t, max(self.doc.duration, 0.0))
+        self._sync_media()
         self.undo_b.setEnabled(bool(self.doc.past))
         self.redo_b.setEnabled(bool(self.doc.future))
         r = self.doc.data["ratio"]
@@ -648,7 +725,15 @@ class Editor(QWidget):
 
     def import_files(self, files: list[str]) -> list[str]:
         ids = []
+        QApplication_setOverride()
+        try:
+            return self._import_files(files, ids)
+        finally:
+            QApplication_restore()
+
+    def _import_files(self, files: list[str], ids: list[str]) -> list[str]:
         for f in files:
+            QApplication.processEvents()
             if not kind_of(f):
                 QMessageBox.warning(self, "LineCut", f"Formato no compatible:\n{Path(f).name}")
                 continue

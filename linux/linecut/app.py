@@ -106,6 +106,10 @@ class MainWindow(QMainWindow):
             storage.save(self.editor.doc)
             self.editor.close_doc()
         try:
+            self.editor.fxlib.shutdown()
+        except Exception:
+            pass
+        try:
             self.editor.preview.worker.close()
         except Exception:
             pass

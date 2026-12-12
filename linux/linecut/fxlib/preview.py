@@ -1,12 +1,22 @@
 """Miniaturas y vistas previas de la biblioteca: renderizan el elemento sobre una escena de muestra con el mismo motor."""
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 
 from . import catalog
 
 
+@lru_cache(maxsize=12)
 def scene(W: int, H: int, variant: int = 0) -> np.ndarray:
+    """Escena de muestra (solo lectura, se reutiliza)."""
+    img = _scene(W, H, variant)
+    img.flags.writeable = False
+    return img
+
+
+def _scene(W: int, H: int, variant: int = 0) -> np.ndarray:
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     img = np.zeros((H, W, 3), np.float32)
     if variant == 0:

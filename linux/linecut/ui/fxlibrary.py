@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import time
 
 import numpy as np
-from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget,
-                               QListWidgetItem, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtCore import QByteArray, QEvent, QMimeData, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListView,
+                               QListWidget, QListWidgetItem, QMenu, QPushButton, QScrollArea, QSplitter, QToolButton,
+                               QVBoxLayout, QWidget)
 
 from ..fxlib import catalog, ops, preview
 from ..fxlib import runtime as RT
@@ -15,7 +17,11 @@ from ..fxlib.params import defaults
 from ..util import data_dir
 from .assets_cache import to_pixmap
 from .theme import MUTED
+from .thumbs import ThumbService
 from .widgets import ColorButton, PropSlider
+
+FX_MIME = "application/x-linecut-fx"
+ICON_W, ICON_H = 104, 58
 
 
 def _dec(step) -> int:
@@ -125,71 +131,116 @@ def save_favs(favs: set):
         pass
 
 
+class FxList(QListWidget):
+    """Rejilla de miniaturas; se pueden arrastrar elementos hasta un clip de la línea de tiempo."""
+
+    def __init__(self):
+        super().__init__()
+        self.setViewMode(QListView.ViewMode.IconMode)
+        self.setIconSize(QSize(ICON_W, ICON_H))
+        self.setGridSize(QSize(118, 94))
+        self.setResizeMode(QListView.ResizeMode.Adjust)
+        self.setMovement(QListView.Movement.Static)
+        self.setWordWrap(True)
+        self.setMouseTracking(True)
+        self.setUniformItemSizes(True)
+        self.setDragEnabled(True)
+        self.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.verticalScrollBar().setSingleStep(24)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+    def mimeData(self, items):
+        md = QMimeData()
+        if items:
+            kk, id = items[0].data(Qt.ItemDataRole.UserRole)
+            md.setData(FX_MIME, QByteArray(f"{kk}:{id}".encode()))
+        return md
+
+    def mimeTypes(self):
+        return [FX_MIME]
+
+
+def _placeholder() -> QIcon:
+    pm = QPixmap(ICON_W * 2, ICON_H * 2)
+    pm.fill(QColor("#1c1c23"))
+    return QIcon(pm)
+
+
 class FxLibrary(QWidget):
     def __init__(self, editor, parent=None):
         super().__init__(parent)
         self.ed = editor
         self.favs = load_favs()
         self.icons: dict = {}
+        self.items: dict = {}
         self.cur: tuple | None = None
         self.editor_w: ParamEditor | None = None
-        self.gen_token = 0
         self.hover_key: tuple | None = None
-        self.hover_t = 0.0
-        self.pv_t = 0.0
+        self.hover_t0 = 0.0
+        self.pv_t0 = 0.0
+        self.pv_base = 0.0
+        self._inflight: dict = {}
+        self._ph = _placeholder()
+        self.svc = ThumbService(self)
+        self.svc.ready.connect(self._on_thumb)
+        self.svc.live.connect(self._on_live)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 8, 8, 8)
         lay.setSpacing(6)
-        r1 = QHBoxLayout()
         self.kind = QComboBox()
         for k, label in catalog.KINDS:
             self.kind.addItem(f"{label} ({len(catalog.items(k))})", k)
         self.kind.addItem("★ Favoritos", "fav")
         self.kind.currentIndexChanged.connect(self._kind_changed)
-        r1.addWidget(self.kind, 1)
-        lay.addLayout(r1)
+        lay.addWidget(self.kind)
         r2 = QHBoxLayout()
         self.cat = QComboBox()
         self.cat.currentIndexChanged.connect(self._fill)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Buscar…")
         self.search.setClearButtonEnabled(True)
-        self.search.textChanged.connect(self._fill)
+        self._deb = QTimer(self)
+        self._deb.setSingleShot(True)
+        self._deb.setInterval(140)
+        self._deb.timeout.connect(self._fill)
+        self.search.textChanged.connect(lambda _t: self._deb.start())
         r2.addWidget(self.cat, 1)
         r2.addWidget(self.search, 1)
         lay.addLayout(r2)
 
-        self.list = QListWidget()
-        self.list.setViewMode(QListView.ViewMode.IconMode)
-        self.list.setIconSize(QSize(104, 58))
-        self.list.setGridSize(QSize(116, 92))
-        self.list.setResizeMode(QListView.ResizeMode.Adjust)
-        self.list.setMovement(QListView.Movement.Static)
-        self.list.setWordWrap(True)
-        self.list.setMouseTracking(True)
-        self.list.setUniformItemSizes(True)
+        self.list = FxList()
         self.list.itemEntered.connect(self._hover)
         self.list.viewport().installEventFilter(self)
         self.list.currentItemChanged.connect(self._select)
         self.list.itemDoubleClicked.connect(lambda _it: self._apply_default())
-        lay.addWidget(self.list, 3)
+        self.list.itemActivated.connect(lambda _it: self._apply_default())
+        self.list.customContextMenuRequested.connect(self._ctx)
+        self.list.verticalScrollBar().valueChanged.connect(lambda _v: self._vis_timer.start())
+        self._vis_timer = QTimer(self)
+        self._vis_timer.setSingleShot(True)
+        self._vis_timer.setInterval(50)
+        self._vis_timer.timeout.connect(self._prioritize)
 
+        # detalle (con desplazamiento propio: en ventanas bajas nada queda aplastado)
+        det = QWidget()
+        dl = QVBoxLayout(det)
+        dl.setContentsMargins(0, 4, 0, 0)
+        dl.setSpacing(6)
         self.title = QLabel("Elige un elemento")
         self.title.setStyleSheet("font-weight:600;")
-        lay.addWidget(self.title)
+        self.title.setWordWrap(True)
+        dl.addWidget(self.title)
         self.pv = QLabel()
-        self.pv.setFixedHeight(108)
+        self.pv.setFixedHeight(126)
         self.pv.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.pv.setStyleSheet("background:#14141a;border-radius:6px;")
-        lay.addWidget(self.pv)
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-        self.scroll.setMinimumHeight(70)
-        lay.addWidget(self.scroll, 2)
+        self.pv.setStyleSheet("background:#14141a;border-radius:6px;color:#8b8b97;")
+        self.pv.setText("Pasa el ratón por una miniatura para verla animada\no arrástrala hasta un clip.")
+        dl.addWidget(self.pv)
+        self.params_host = QVBoxLayout()
+        dl.addLayout(self.params_host)
         self.btn_row = QHBoxLayout()
-        lay.addLayout(self.btn_row)
+        dl.addLayout(self.btn_row)
         r3 = QHBoxLayout()
         self.anim_cb = QCheckBox("Animar")
         self.anim_cb.setChecked(True)
@@ -199,14 +250,28 @@ class FxLibrary(QWidget):
         r3.addWidget(self.anim_cb)
         r3.addWidget(self.low_cb)
         r3.addStretch(1)
-        lay.addLayout(r3)
+        dl.addLayout(r3)
         self.status = QLabel("")
         self.status.setStyleSheet(f"color:{MUTED};font-size:11px;")
         self.status.setWordWrap(True)
-        lay.addWidget(self.status)
+        dl.addWidget(self.status)
+        dl.addStretch(1)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.scroll.setWidget(det)
+
+        sp = QSplitter(Qt.Orientation.Vertical)
+        sp.setChildrenCollapsible(False)
+        sp.addWidget(self.list)
+        sp.addWidget(self.scroll)
+        sp.setStretchFactor(0, 3)
+        sp.setStretchFactor(1, 2)
+        sp.setSizes([320, 260])
+        lay.addWidget(sp, 1)
 
         self.timer = QTimer(self)
-        self.timer.setInterval(110)
+        self.timer.setInterval(90)
         self.timer.timeout.connect(self._tick)
         self.timer.start()
         self._kind_changed()
@@ -239,53 +304,65 @@ class FxLibrary(QWidget):
             return out
         return [(k, it) for it in catalog.search(k, q, self.cat.currentData() or "")]
 
+    def _label(self, kk, it) -> str:
+        return ("★ " if f"{kk}:{it['id']}" in self.favs else "") + it["label"]
+
     def _fill(self, _i=None):
-        self.gen_token += 1
+        keep = self.cur
+        self.svc.clear_pending()
+        self.svc.cancel_live()
+        self._inflight.clear()
+        self.list.setUpdatesEnabled(False)
+        self.list.blockSignals(True)
         self.list.clear()
-        self.hover_key = None
+        self.items = {}
+        self._restore_hover(reset_only=True)
         ents = self._entries()
         for kk, it in ents:
-            li = QListWidgetItem(("★ " if f"{kk}:{it['id']}" in self.favs else "") + it["label"])
-            li.setData(Qt.ItemDataRole.UserRole, (kk, it["id"]))
-            li.setToolTip(", ".join(it.get("tags", [])) or it["label"])
-            ic = self.icons.get((kk, it["id"]))
-            if ic:
-                li.setIcon(ic)
+            li = QListWidgetItem(self._label(kk, it))
+            key = (kk, it["id"])
+            li.setData(Qt.ItemDataRole.UserRole, key)
+            li.setToolTip(f"{it['label']}\n" + (", ".join(it.get("tags", [])) if it.get("tags") else ""))
+            if kk == "audio":
+                li.setText("♪ " + li.text())
+            else:
+                li.setIcon(self.icons.get(key) or self._ph)
             self.list.addItem(li)
-        self.status.setText("" if ents else "Sin resultados")
-        QTimer.singleShot(0, lambda t=self.gen_token: self._gen(t, 0))
+            self.items[key] = li
+        self.list.blockSignals(False)
+        self.list.setUpdatesEnabled(True)
+        # conserva la selección si el elemento sigue en la lista
+        if keep and keep in self.items:
+            self.list.blockSignals(True)
+            self.list.setCurrentItem(self.items[keep])
+            self.list.blockSignals(False)
+        elif keep:
+            self.cur = None
+        n = len(ents)
+        self._count_msg = f"{n} elemento{'s' if n != 1 else ''}" if n else "Sin resultados"
+        self.status.setText(self._count_msg)
+        QTimer.singleShot(0, self._prioritize)
 
-    def _make_icon(self, kk: str, id: str, params=None, t=None, size=(160, 90)):
-        it = catalog.get(kk, id)
-        if kk == "audio":
-            return None
-        try:
-            arr = preview.thumb(kk, id, params, preview.static_t(kk, it) if t is None else t, size[0], size[1])
-        except Exception:
-            return None
-        if arr is None:
-            return None
-        return to_pixmap(np.ascontiguousarray(arr))
+    def _prioritize(self):
+        """Pide miniaturas: primero lo visible, luego el resto."""
+        vp = self.list.viewport().rect()
+        vis, rest = [], []
+        for key, li in self.items.items():
+            if key[0] == "audio" or key in self.icons:
+                continue
+            (vis if self.list.visualItemRect(li).intersects(vp) else rest).append(key)
+        if vis:
+            self.svc.request(vis, front=True)
+        if rest:
+            self.svc.request(rest)
 
-    def _gen(self, token: int, start: int):
-        if token != self.gen_token:
-            return
-        n = self.list.count()
-        end = min(n, start + 6)
-        for i in range(start, end):
-            li = self.list.item(i)
-            kk, id = li.data(Qt.ItemDataRole.UserRole)
-            if (kk, id) in self.icons:
-                continue
-            pm = self._make_icon(kk, id)
-            if pm is None:
-                li.setText("♪ " + li.text() if kk == "audio" else li.text())
-                continue
-            ic = QIcon(pm)
-            self.icons[(kk, id)] = ic
+    def _on_thumb(self, key, arr):
+        pm = to_pixmap(arr)
+        ic = QIcon(pm)
+        self.icons[key] = ic
+        li = self.items.get(key)
+        if li is not None and key != self.hover_key:
             li.setIcon(ic)
-        if end < n:
-            QTimer.singleShot(1, lambda: self._gen(token, end))
 
     # ---------------------------------------------------- miniatura animada
     def _hover(self, li):
@@ -293,45 +370,63 @@ class FxLibrary(QWidget):
         if key != self.hover_key:
             self._restore_hover()
             self.hover_key = key
-            self.hover_t = 0.0
+            self.hover_t0 = time.monotonic()
+            self._inflight.pop("hover", None)
 
-    def _restore_hover(self):
-        if self.hover_key:
-            for i in range(self.list.count()):
-                li = self.list.item(i)
-                if li.data(Qt.ItemDataRole.UserRole) == self.hover_key:
-                    ic = self.icons.get(self.hover_key)
-                    if ic:
-                        li.setIcon(ic)
-                    break
+    def _restore_hover(self, reset_only=False):
+        key = self.hover_key
         self.hover_key = None
+        self.svc.cancel_live("hover")
+        self._inflight.pop("hover", None)
+        if key and not reset_only:
+            li, ic = self.items.get(key), self.icons.get(key)
+            if li is not None and ic is not None:
+                li.setIcon(ic)
 
     def eventFilter(self, obj, ev):
         if obj is self.list.viewport() and ev.type() == QEvent.Type.Leave:
             self._restore_hover()
         return super().eventFilter(obj, ev)
 
-    def _tick(self):
-        if not self.isVisible():
-            return
-        if self.hover_key and self.hover_key[0] != "audio":
-            self.hover_t += 0.11
-            kk, id = self.hover_key
-            pm = self._make_icon(kk, id, None, self.hover_t)
-            if pm is not None:
-                for i in range(self.list.count()):
-                    li = self.list.item(i)
-                    if li.data(Qt.ItemDataRole.UserRole) == self.hover_key:
-                        li.setIcon(QIcon(pm))
-                        break
-        if self.cur and self.cur[0] != "audio" and self.anim_cb.isChecked() and self.editor_w is not None:
-            self.pv_t += 0.11
-            self._draw_pv(self.pv_t)
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._vis_timer.start()
 
-    def _draw_pv(self, t):
+    def _active(self) -> bool:
+        """Solo se anima con la biblioteca visible, la app en primer plano y sin reproducir (así no resta fluidez)."""
+        return (self.isVisible() and not getattr(self.ed, "playing", False)
+                and QApplication.activeWindow() is not None)
+
+    def _tick(self):
+        if not self._active():
+            return
+        now = time.monotonic()
+        for chan in list(self._inflight):
+            if now - self._inflight[chan] > 1.5:   # petición perdida: no bloquear la animación
+                self._inflight.pop(chan, None)
+        if self.hover_key and self.hover_key[0] != "audio" and "hover" not in self._inflight:
+            kk, id = self.hover_key
+            self._inflight["hover"] = now
+            self.svc.request_live("hover", ("hover", self.hover_key), kk, id, None, now - self.hover_t0, 160, 90)
+        if (self.cur and self.cur[0] != "audio" and self.anim_cb.isChecked() and self.editor_w is not None
+                and "pv" not in self._inflight):
+            self._request_pv(self.pv_base + (now - self.pv_t0))
+
+    def _request_pv(self, t):
         kk, id = self.cur
-        pm = self._make_icon(kk, id, self.editor_w.values(), t, (192, 108))
-        if pm is not None:
+        self._inflight["pv"] = time.monotonic()
+        self.svc.request_live("pv", ("pv", self.cur), kk, id, self.editor_w.values(), t, 224, 126)
+
+    def _on_live(self, tag, arr):
+        chan = tag[0]
+        self._inflight.pop(chan, None)
+        pm = to_pixmap(arr)
+        if chan == "hover":
+            if tag[1] == self.hover_key:
+                li = self.items.get(tag[1])
+                if li is not None:
+                    li.setIcon(QIcon(pm))
+        elif chan == "pv" and tag[1] == self.cur:
             self.pv.setPixmap(pm)
 
     # ------------------------------------------------------------ detalle
@@ -342,19 +437,31 @@ class FxLibrary(QWidget):
         self.cur = (kk, id)
         it = catalog.get(kk, id)
         self.title.setText(f"{catalog.KIND_LABEL[kk]} · {it['label']}")
+        if self.editor_w is not None:
+            self.params_host.removeWidget(self.editor_w)
+            self.editor_w.deleteLater()
         self.editor_w = ParamEditor(it)
-        self.editor_w.changed.connect(lambda _v: (self._draw_pv(self.pv_t) if not self.anim_cb.isChecked() else None))
-        self.scroll.setWidget(self.editor_w)
-        self.pv_t = preview.static_t(kk, it)
+        self.editor_w.changed.connect(self._params_changed)
+        self.params_host.addWidget(self.editor_w)
+        self.pv_base = preview.static_t(kk, it)
+        self.pv_t0 = time.monotonic()
+        self._inflight.pop("pv", None)
         if kk == "audio":
+            self.svc.cancel_live("pv")
+            self.pv.setPixmap(QPixmap())
             self.pv.setText("♪  Se escucha al reproducir o exportar")
-            self.pv.setStyleSheet("background:#14141a;border-radius:6px;color:#8b8b97;")
         else:
-            self.pv.setStyleSheet("background:#14141a;border-radius:6px;")
             self.pv.setText("")
-            self._draw_pv(self.pv_t)
+            ic = self.icons.get((kk, id))
+            if ic is not None:
+                self.pv.setPixmap(ic.pixmap(QSize(224, 126)))
+            self._request_pv(self.pv_base)
         self._build_buttons(kk, it)
         self.refresh()
+
+    def _params_changed(self, _v):
+        if self.cur and self.cur[0] != "audio":
+            self._request_pv(self.pv_base + (time.monotonic() - self.pv_t0) if self.anim_cb.isChecked() else self.pv_base)
 
     def _clear_buttons(self):
         while self.btn_row.count():
@@ -404,22 +511,67 @@ class FxLibrary(QWidget):
                 b.setEnabled(ok)
             except RuntimeError:
                 pass
-        self.status.setText("" if ok or self.cur[0] == "particles" else "Selecciona un clip compatible en la línea de tiempo (o usa «Como capa»).")
-
-    def _toggle_fav(self):
-        if not self.cur:
-            return
-        key = f"{self.cur[0]}:{self.cur[1]}"
-        if key in self.favs:
-            self.favs.discard(key)
+        if ok or self.cur[0] == "particles":
+            self.status.setText(getattr(self, "_count_msg", ""))
         else:
-            self.favs.add(key)
+            self.status.setText("Selecciona un clip compatible en la línea de tiempo, o arrastra el elemento hasta un clip.")
+
+    def _toggle_fav(self, key=None):
+        key = key if isinstance(key, tuple) else self.cur
+        if not key:
+            return
+        k = f"{key[0]}:{key[1]}"
+        if k in self.favs:
+            self.favs.discard(k)
+        else:
+            self.favs.add(k)
         save_favs(self.favs)
+        li = self.items.get(key)
+        if li is not None:
+            it = catalog.get(*key)
+            li.setText(("♪ " if key[0] == "audio" else "") + self._label(key[0], it))
         for b in self.findChildren(QToolButton):
-            if b.toolTip() == "Favorito":
-                b.setText("★" if key in self.favs else "☆")
+            if b.toolTip() == "Favorito" and self.cur == key:
+                b.setText("★" if k in self.favs else "☆")
         if self._cur_kind() == "fav":
             self._fill()
+
+    def _ctx(self, pos):
+        li = self.list.itemAt(pos)
+        if li is None:
+            return
+        self.list.setCurrentItem(li)
+        kk, id = li.data(Qt.ItemDataRole.UserRole)
+        it = catalog.get(kk, id)
+        m = QMenu(self)
+        acts = {}
+        sel = self.ed.selected_clip()
+        ok = ops.applicable(kk, sel)
+
+        def add(label, fn, enabled=True):
+            a = m.addAction(label)
+            a.setEnabled(enabled)
+            acts[a] = fn
+
+        if kk in ("fx", "filter"):
+            add("Aplicar al clip seleccionado", self.apply_clip, ok)
+            add("Añadir como capa", self.apply_layer)
+        elif kk == "particles":
+            add("Añadir como capa", self.apply_layer)
+        elif kk == "transition":
+            add("Poner como entrada del clip", lambda: self.apply_clip("in"), ok)
+            add("Poner como salida del clip", lambda: self.apply_clip("out"), ok)
+        elif kk == "anim":
+            for s in it["slots"]:
+                add(f"Animación de {catalog.SLOT_LABEL[s].lower()}", lambda s=s: self.apply_clip(s), ok)
+        else:
+            add("Aplicar al clip seleccionado", self.apply_clip, ok)
+        m.addSeparator()
+        isfav = f"{kk}:{id}" in self.favs
+        add("Quitar de favoritos" if isfav else "Añadir a favoritos", lambda: self._toggle_fav((kk, id)))
+        act = m.exec(self.list.viewport().mapToGlobal(pos))
+        if act in acts:
+            acts[act]()
 
     # ------------------------------------------------------------ aplicar
     def _apply_default(self):
@@ -436,14 +588,42 @@ class FxLibrary(QWidget):
         if not self.cur or not ops.applicable(self.cur[0], c):
             return
         kk, id = self.cur
-        vals = self.editor_w.values()
+        vals = self.editor_w.values() if self.editor_w is not None else None
+        self._apply(kk, id, c["id"], slot, vals)
+
+    def _apply(self, kk, id, cid, slot, vals):
         doc = self.ed.doc
         if kk in ("fx", "filter", "text", "audio"):
-            ops.add_clip_fx(doc, c["id"], kk, id, vals)
+            ops.add_clip_fx(doc, cid, kk, id, vals)
         elif kk == "transition":
-            ops.set_transition(doc, c["id"], slot, id, vals)
+            ops.set_transition(doc, cid, slot, id, vals)
         elif kk == "anim":
-            ops.set_anim(doc, c["id"], slot, id, vals)
+            ops.set_anim(doc, cid, slot, id, vals)
+
+    def apply_dropped(self, key: str, cid: str | None, frac: float, t: float) -> str:
+        """Soltar un elemento sobre la línea de tiempo. Devuelve un mensaje para la barra de estado."""
+        kk, _, id = key.partition(":")
+        it = catalog.get(kk, id)
+        if it is None:
+            return ""
+        vals = None
+        if cid:
+            c = self.ed.doc.clip(cid)
+            if ops.applicable(kk, c):
+                slot = "in"
+                if kk == "transition":
+                    slot = "in" if frac < 0.5 else "out"
+                elif kk == "anim":
+                    slots = it["slots"]
+                    slot = "loop" if "loop" in slots else ("out" if "out" in slots and frac > 0.66 else "in")
+                self._apply(kk, id, cid, slot, vals)
+                return f"«{it['label']}» aplicado al clip"
+        if kk in ("fx", "filter", "particles"):
+            new = ops.add_layer(self.ed.doc, max(0.0, t), kk, id)
+            if new:
+                self.ed.select(new)
+                return f"«{it['label']}» añadido como capa"
+        return "Suelta el elemento sobre un clip compatible"
 
     def apply_layer(self):
         if not self.cur or self.cur[0] not in ("fx", "filter", "particles"):
@@ -456,3 +636,6 @@ class FxLibrary(QWidget):
     def _low(self, on):
         RT.perf["low"] = bool(on)
         self.ed.render_now()
+
+    def shutdown(self):
+        self.svc.close()

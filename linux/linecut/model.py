@@ -191,6 +191,26 @@ class Document:
         self.data["media"][item["id"]] = item
         self.notify()
 
+    # -------------------------------------------------------------- medios
+    def media_uses(self, mid: str) -> int:
+        return sum(1 for t in self.tracks for c in t["clips"] if c.get("mediaId") == mid)
+
+    def remove_media(self, mid: str) -> int:
+        """Quita el medio de la biblioteca y los clips que lo usan (deshacer devuelve los clips)."""
+        n = self.media_uses(mid)
+        item = self.data["media"].get(mid)
+        if item is None:
+            return 0
+
+        def fn(d):
+            for t in d["tracks"]:
+                t["clips"] = [c for c in t["clips"] if c.get("mediaId") != mid]
+
+        self.mutate(fn)
+        item["removed"] = True
+        self.dirty = True
+        return n
+
     # -------------------------------------------------------------- capas
     KIND_NAMES = {"text": "Texto", "video": "Video", "audio": "Audio"}
 

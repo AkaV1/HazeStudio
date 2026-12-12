@@ -15,7 +15,7 @@ def to_pixmap(arr: np.ndarray) -> QPixmap:
 
 
 class _Sig(QObject):
-    done = Signal(str, object, object)
+    done = Signal(str, object, object, object)
 
 
 class _Job(QRunnable):
@@ -24,8 +24,15 @@ class _Job(QRunnable):
         self.mid, self.path, self.item, self.sig = mid, path, item, sig
 
     def run(self):
-        thumbs, peaks = None, None
+        thumbs, peaks, poster = None, None, None
         try:
+            if self.item["kind"] == "image":
+                from PIL import Image
+                with Image.open(self.path) as im:
+                    im.draft("RGB", (240, 240))
+                    im = im.convert("RGB")
+                    im.thumbnail((400, 56))
+                    poster = np.asarray(im).copy()
             if self.item["kind"] == "video" and self.item.get("width"):
                 aspect = self.item["width"] / max(1, self.item["height"])
                 thumbs = M.thumbnails(self.path, self.item["duration"], aspect, count=24, height=56)
@@ -33,7 +40,7 @@ class _Job(QRunnable):
                 peaks = M.waveform(self.path)
         except Exception:
             pass
-        self.sig.done.emit(self.mid, thumbs, peaks)
+        self.sig.done.emit(self.mid, thumbs, peaks, poster)
 
 
 class AssetCache(QObject):
@@ -68,9 +75,12 @@ class AssetCache(QObject):
         self.pending.add(mid)
         self.pool.start(_Job(mid, path, item, self.sig))
 
-    def _done(self, mid: str, thumbs, peaks):
+    def _done(self, mid: str, thumbs, peaks, poster=None):
+        if poster is not None:
+            self.posters[mid] = to_pixmap(poster)
         if thumbs:
             self.thumbs[mid] = [to_pixmap(t) for t in thumbs]
+            self.posters.setdefault(mid, self.thumbs[mid][0])
         if peaks:
             self.peaks[mid] = peaks
             item = self.doc.data["media"].get(mid) if self.doc else None
@@ -80,22 +90,8 @@ class AssetCache(QObject):
         self.updated.emit()
 
     def poster(self, mid: str, size: int = 64) -> QPixmap | None:
-        if mid in self.posters:
-            return self.posters[mid]
-        item = self.doc.data["media"].get(mid) if self.doc else None
-        path = self.paths.get(mid)
-        if not item or not path:
-            return None
-        pm = None
-        try:
-            if item["kind"] == "image":
-                pm = QPixmap(path).scaledToHeight(size, Qt.TransformationMode.SmoothTransformation)
-            elif item["kind"] == "video":
-                fr = M.thumbnails(path, min(item["duration"], 1.0), item["width"] / max(1, item["height"]), count=1, height=size)
-                if fr:
-                    pm = to_pixmap(fr[0])
-        except Exception:
-            pm = None
-        if pm is not None:
-            self.posters[mid] = pm
+        """Miniatura ya calculada (None si aún no está: se pide en segundo plano y se avisa con `updated`)."""
+        pm = self.posters.get(mid)
+        if pm is None:
+            self.ensure(mid)
         return pm

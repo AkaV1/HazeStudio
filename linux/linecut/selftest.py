@@ -159,11 +159,26 @@ def _run(out_dir: Path, tmp: str) -> int:
         lib.kind.setCurrentIndex(i); pump(60)
         assert lib.list.count() > 0 or lib.kind.currentData() == "fav", f"biblioteca vacía: {lib.kind.currentText()}"
     lib.kind.setCurrentIndex(0); pump(600)
+    for _ in range(60):   # las miniaturas se calculan en segundo plano
+        if len(lib.icons) >= 8:
+            break
+        pump(100)
+    assert len(lib.icons) >= 8, f"miniaturas en segundo plano: {len(lib.icons)}"
     lib.list.setCurrentRow(2); pump(200)
     assert lib.cur and lib.editor_w is not None, "detalle"
     lib.apply_clip(); pump(100)
     assert ed.selected_clip().get("fx"), "aplicar efecto del catálogo"
     shot(w, "7-biblioteca")
+    nfx = len(vcl.get("fx") or [])
+    msg = lib.apply_dropped("fx:glow", vcl["id"], 0.5, 0.0)
+    assert len(ed.doc.clip(vcl["id"]).get("fx") or []) == nfx + 1, f"soltar efecto sobre un clip: {msg}"
+    ed.doc.undo()
+    mid0 = next(iter(ed.doc.data["media"]))
+    nm = ed.media_list.count()
+    ed.doc.remove_media(mid0); ed._fill_media(); pump(50)
+    assert ed.media_list.count() == nm - 1, "quitar medio"
+    ed.doc.undo(); pump(50)
+    assert ed.media_list.count() == nm, "deshacer quitar medio"
     ops.add_clip_fx(ed.doc, vcl["id"], "filter", "cinematic")
     ops.add_clip_fx(ed.doc, vcl["id"], "fx", "vignettefx")
     ops.set_transition(ed.doc, vcl["id"], "in", "cube", None, 0.6)

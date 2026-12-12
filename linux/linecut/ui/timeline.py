@@ -36,6 +36,7 @@ class TimelineCanvas(QWidget):
         self.setAcceptDrops(True)
         self.drag = None
         self.hover = None
+        self.drop_hint = None
 
     # ------------------------------------------------------------ geometría
     @property
@@ -103,6 +104,14 @@ class TimelineCanvas(QWidget):
                 if r.right() < HEAD or r.left() > self.width():
                     continue
                 self._clip(p, c, tr, r)
+        # clip resaltado al arrastrar un efecto encima
+        if self.drop_hint:
+            f = self.ed.doc and next(((c, i) for i, t in enumerate(self.tracks) for c in t["clips"]
+                                      if c["id"] == self.drop_hint), None)
+            if f:
+                p.setPen(QPen(QColor(ACCENT), 3))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(self.clip_rect(*f), 6, 6)
         # guía de imán
         if self.drag and self.drag.get("snap") is not None:
             x = self.x_of(self.drag["snap"])
@@ -482,13 +491,38 @@ class TimelineCanvas(QWidget):
 
     # ------------------------------------------------- soltar medios desde el panel
     def dragEnterEvent(self, e):
-        if e.mimeData().hasFormat("application/x-linecut-media"):
+        md = e.mimeData()
+        if md.hasFormat("application/x-linecut-media") or md.hasFormat("application/x-linecut-fx"):
             e.acceptProposedAction()
 
     def dragMoveEvent(self, e):
+        if e.mimeData().hasFormat("application/x-linecut-fx"):
+            c, i, _ = self.hit(e.position())
+            self.drop_hint = c["id"] if c else None
+            self.update()
         e.acceptProposedAction()
 
+    def dragLeaveEvent(self, e):
+        self.drop_hint = None
+        self.update()
+
     def dropEvent(self, e):
+        self.drop_hint = None
+        if e.mimeData().hasFormat("application/x-linecut-fx"):
+            key = bytes(e.mimeData().data("application/x-linecut-fx")).decode()
+            pos = e.position()
+            c, i, _ = self.hit(pos)
+            frac = 0.5
+            if c:
+                r = self.clip_rect(c, i)
+                frac = (pos.x() - r.left()) / max(1.0, r.width())
+                self.select.emit(c["id"])
+            msg = self.ed.fxlib.apply_dropped(key, c["id"] if c else None, frac, self.t_of(pos.x()))
+            if msg:
+                self.ed.fxlib.status.setText(msg)
+            e.acceptProposedAction()
+            self.update()
+            return
         mid = bytes(e.mimeData().data("application/x-linecut-media")).decode()
         pos = e.position()
         row = self.row_at(pos.y())
