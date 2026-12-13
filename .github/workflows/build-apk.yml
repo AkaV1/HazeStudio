@@ -29,6 +29,9 @@ jobs:
       - name: Compilar la web
         run: bash scripts/ci-run.sh "npm run build" npm run build
 
+      - name: Incluir las IA ligeras dentro de la app
+        run: bash scripts/ci-run.sh "fetch-ai" node scripts/fetch-ai.mjs
+
       - name: Crear el proyecto Android
         run: bash scripts/ci-run.sh "cap add android" npx cap add android
 

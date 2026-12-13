@@ -21,8 +21,34 @@ export const ASR_LANGS = [
 
 let lib = null;
 const pipes = new Map();
+let local = null;
+
+/** Qué IA vienen dentro de la app (las pone el empaquetado). En la web normal no hay ninguna. */
+export async function bundled() {
+  if (local) return local;
+  try {
+    const r = await fetch(new URL('ai/manifest.json', document.baseURI));
+    local = r.ok ? await r.json() : { lib: false, models: [] };
+  } catch {
+    local = { lib: false, models: [] };
+  }
+  if (!Array.isArray(local.models)) local = { lib: false, models: [] };
+  return local;
+}
 
 export async function loadLib() {
+  if (lib) return lib;
+  const b = await bundled();
+  if (b.lib) {
+    try {
+      const base = new URL('ai/lib/', document.baseURI).href;
+      lib = await import(/* @vite-ignore */ base + 'transformers.min.js');
+      lib.env.backends.onnx.wasm.wasmPaths = base;
+      lib.env.localModelPath = new URL('ai/models/', document.baseURI).href;
+    } catch {
+      lib = null; // si falla lo incluido, se usa internet
+    }
+  }
   if (!lib) {
     const url = LIB_URL; // variable: el empaquetador no intenta resolver la dirección
     try {
@@ -30,10 +56,25 @@ export async function loadLib() {
     } catch (e) {
       throw new Error(`No se pudo descargar la librería de voz (revisa internet): ${e?.message || e}`.slice(0, 200));
     }
-    lib.env.allowLocalModels = false;
-    lib.env.useBrowserCache = true;
   }
+  lib.env.useBrowserCache = true;
   return lib;
+}
+
+/** Elige entre la copia incluida en la app y la descarga, según el modelo. */
+export async function prepareModel(L, modelId) {
+  const b = await bundled();
+  const here = b.lib && b.models.includes(modelId) && String(L.env.localModelPath || '').includes('/ai/models/');
+  L.env.allowLocalModels = !!here;
+  L.env.allowRemoteModels = !here;
+  L.env.useBrowserCache = !here; // lo incluido no se duplica en la caché
+  return !!here;
+}
+
+/** Marca con «incluido» las IA que ya vienen dentro de la app. */
+export async function markBundled(models) {
+  const b = await bundled();
+  for (const m of Object.values(models)) if (b.lib && b.models.includes(m.id) && !m.label.includes('incluid')) m.label += ' · incluido';
 }
 
 /** Audio de un clip (con su recorte y velocidad) como Float32 mono a 16 kHz. */
@@ -79,6 +120,7 @@ async function getPipe(modelKey, onStatus) {
   if (pipes.has(modelKey)) return pipes.get(modelKey);
   const L = await loadLib();
   const model = ASR_MODELS[modelKey];
+  await prepareModel(L, model.id);
   const files = {};
   const cb = {
     progress_callback: (p) => {

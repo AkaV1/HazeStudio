@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LuSend, LuSparkles, LuLoader, LuBrain } from 'react-icons/lu';
 import { runPrompt } from '../lib/assistant.js';
 import { LLM_MODELS, loadLlm, llmLoaded } from '../lib/llm.js';
+import { bundled, markBundled } from '../lib/asr.js';
 
 const CHIPS = [
   'Quita los silencios',
@@ -14,15 +15,25 @@ const CHIPS = [
 
 // la conversación se conserva al cerrar y abrir el panel
 let history = [{ who: 'ai', text: 'Hola, soy tu asistente de edición. Dime qué quieres hacer, por ejemplo «quita los silencios» o «ponle subtítulos estilo MrBeast».' }];
-let savedModel = (() => { try { return localStorage.getItem('hz_llm') || ''; } catch { return ''; } })();
+let savedModel = (() => { try { return localStorage.getItem('hz_llm'); } catch { return null; } })(); // null = nunca elegido
 
 export function AssistantPanel() {
   const [msgs, setMsgs] = useState(history);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
-  const [model, setModel] = useState(savedModel); // '' = solo comandos
+  const [model, setModel] = useState(savedModel ?? ''); // '' = solo comandos
+  const [, bump] = useState(0);
   const [loadingLlm, setLoadingLlm] = useState('');
   const endRef = useRef(null);
+
+  useEffect(() => {
+    // si la IA ya viene incluida en la app, queda activada sin descargar nada (se carga al usarla)
+    markBundled(LLM_MODELS).then(async () => {
+      const b = await bundled();
+      if (savedModel === null && b.lib && b.models.includes(LLM_MODELS.light.id)) setModel('light');
+      bump((n) => n + 1);
+    });
+  }, []);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy]);
 
@@ -35,7 +46,7 @@ export function AssistantPanel() {
     push({ who: 'me', text: q });
     setBusy('Trabajando…');
     try {
-      const r = await runPrompt(q, { llmKey: model && llmLoaded(model) ? model : null, ui: { status: setBusy } });
+      const r = await runPrompt(q, { llmKey: model || null, ui: { status: setBusy } });
       push({ who: 'ai', text: r });
     } catch (e) {
       push({ who: 'ai', text: `⚠ ${e?.message || 'Algo salió mal'}` });

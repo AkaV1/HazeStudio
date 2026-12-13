@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuLoader, LuTrash2, LuMic, LuTextCursorInput } from 'react-icons/lu';
 import {
   store, useStore, toast, applySubtitles, restyleSubtitles, removeSubtitles, subtitleTrack, findClip, editSubtitleLine, seek,
@@ -6,7 +6,7 @@ import {
 import {
   SUB_STYLES, SUB_POSITIONS, getSubStyle, wordsFromText, wordsFromSegments,
 } from '../lib/subtitles.js';
-import { ASR_MODELS, ASR_LANGS, transcribeClip } from '../lib/asr.js';
+import { ASR_MODELS, ASR_LANGS, transcribeClip, markBundled } from '../lib/asr.js';
 import { fontCss, FONTS, FONT_GROUPS } from '../lib/presets.js';
 import { importFontFile } from '../lib/customFonts.js';
 import { Segmented, Slider } from './ui.jsx';
@@ -67,6 +67,8 @@ export function SubtitlesPanel() {
   const [, bump] = useState(0);
   const [showLines, setShowLines] = useState(false);
   const [err, setErr] = useState('');
+
+  useEffect(() => { markBundled(ASR_MODELS).then(() => bump((n) => n + 1)); }, []);
 
   const opts = () => ({ pos, size, perLine, font });
   const live = (patch, nextStyle) => {

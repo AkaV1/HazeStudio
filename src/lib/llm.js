@@ -1,5 +1,5 @@
 // Modelo de lenguaje pequeño que corre en el propio dispositivo (transformers.js, de código abierto).
-import { loadLib } from './asr.js';
+import { loadLib, prepareModel } from './asr.js';
 
 export const LLM_MODELS = {
   light: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Ligero · Qwen2.5 0.5B (≈350 MB)' },
@@ -13,6 +13,7 @@ export const llmLoaded = (k) => pipes.has(k);
 export async function loadLlm(key, onStatus) {
   if (pipes.has(key)) return pipes.get(key);
   const L = await loadLib();
+  await prepareModel(L, LLM_MODELS[key].id);
   const files = {};
   const progress_callback = (p) => {
     if (p.status === 'progress' && p.file) {
