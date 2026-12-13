@@ -22,7 +22,7 @@ export const ASR_LANGS = [
 let lib = null;
 const pipes = new Map();
 
-async function loadLib() {
+export async function loadLib() {
   if (!lib) {
     const url = LIB_URL; // variable: el empaquetador no intenta resolver la dirección
     try {

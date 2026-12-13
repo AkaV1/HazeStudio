@@ -9,7 +9,7 @@ import {
   LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
   LuImport, LuMusic, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
   LuMove, LuCrop, LuPalette, LuArrowLeftRight, LuAudioLines, LuTrash2, LuCopy, LuSlidersHorizontal,
-  LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions, LuDiamond,
+  LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions, LuBrain, LuDiamond,
 } from 'react-icons/lu';
 import {
   store, useStore, getState, undo, redo, togglePlay, seek, pause, selectClip, splitAtPlayhead, deleteSelected,
@@ -501,6 +501,7 @@ const ROOT_TOOLS = [
   { icon: LuMusic, label: 'Audio', sheet: { kind: 'assets', tab: 'audio', title: 'Audio' } },
   { icon: LuType, label: 'Texto', sheet: { kind: 'assets', tab: 'text', title: 'Texto' } },
   { icon: LuLayers, label: 'Superponer', sheet: { kind: 'overlay', title: 'Superponer foto o video' } },
+  { icon: LuBrain, label: 'Asistente IA', sheet: { kind: 'assets', tab: 'ai', title: 'Asistente IA' } },
   { icon: LuCaptions, label: 'Subtítulos', sheet: { kind: 'assets', tab: 'subs', title: 'Subtítulos' } },
   { icon: LuSticker, label: 'Stickers', sheet: { kind: 'assets', tab: 'stickers', title: 'Stickers' } },
   { icon: LuSparkles, label: 'Efectos', sheet: { kind: 'assets', tab: 'effects', title: 'Filtros y efectos' } },
@@ -660,7 +661,7 @@ function BottomBar({ onOpenSheet }) {
 function Sheet({ sheet, onClose }) {
   const hasClip = useStore((s) => !!s.selectedId);
   return (
-    <div className={`safe-bottom safe-x flex ${sheet.tab === 'subs' ? 'h-[52dvh]' : 'h-[44dvh]'} shrink-0 flex-col border-t border-line bg-panel`}>
+    <div className={`safe-bottom safe-x flex ${(sheet.tab === 'subs' || sheet.tab === 'ai') ? 'h-[52dvh]' : 'h-[44dvh]'} shrink-0 flex-col border-t border-line bg-panel`}>
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-line/70 px-3">
         <span className="text-[13px] font-semibold">{sheet.title}</span>
         <button

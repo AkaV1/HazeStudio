@@ -491,6 +491,35 @@ export function removeSubtitles() {
   mutate((d) => (d.tracks.some((t) => t.subs) ? { tracks: d.tracks.filter((t) => !t.subs) } : null));
 }
 
+/**
+ * Sustituye un clip por varios trozos seguidos (los tramos {a,b} son segundos del medio, desde el inicio del recorte).
+ * Los clips siguientes de la pista se acercan para no dejar el hueco (como «quitar silencios»).
+ */
+export function replaceWithSegments(id, segs) {
+  let removed = 0;
+  mutate((d) => {
+    const f = findClip(d.tracks, id);
+    if (!f || !segs.length) return null;
+    const c = f.clip;
+    let t = c.start;
+    const out = segs.map((g) => {
+      const dur = (g.b - g.a) / c.speed;
+      const n = { ...c, id: uid('clip'), start: t, trimStart: c.trimStart + g.a, duration: dur, keyframes: {}, transitionIn: null, transitionOut: null };
+      t += dur;
+      return n;
+    });
+    removed = c.duration - (t - c.start);
+    if (removed < 0.05) return null;
+    const end = clipEnd(c);
+    return {
+      tracks: d.tracks.map((tr) => (tr.id !== f.track.id
+        ? tr
+        : { ...tr, clips: [...tr.clips.filter((x) => x.id !== id).map((x) => (x.start >= end - 1e-6 ? { ...x, start: x.start - removed } : x)), ...out] })),
+    };
+  });
+  return removed;
+}
+
 /** Duplica un clip justo después del original. */
 export function duplicateClip(id) {
   const f = findClip(store.getState().tracks, id);

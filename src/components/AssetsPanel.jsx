@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   LuImport, LuType, LuSticker, LuSparkles, LuArrowLeftRight, LuMusic, LuPlus, LuPlay, LuPause,
-  LuFilm, LuImage, LuMusic2, LuUpload, LuLoader, LuWandSparkles, LuCaptions,
+  LuFilm, LuImage, LuMusic2, LuUpload, LuLoader, LuWandSparkles, LuCaptions, LuBrain,
 } from 'react-icons/lu';
 import {
   store, useStore, addAsset, toast,
@@ -17,6 +17,7 @@ import { shortTime } from '../lib/time.js';
 import { engine } from '../lib/engine.js';
 import { FxLibrary } from './FxLibrary.jsx';
 import { SubtitlesPanel } from './Subtitles.jsx';
+import { AssistantPanel } from './Assistant.jsx';
 
 export const ASSET_TABS = [
   { id: 'media', label: 'Medios', icon: LuImport },
@@ -25,6 +26,7 @@ export const ASSET_TABS = [
   { id: 'effects', label: 'Efectos', icon: LuSparkles },
   { id: 'transitions', label: 'Transiciones', icon: LuArrowLeftRight },
   { id: 'audio', label: 'Audio', icon: LuMusic },
+  { id: 'ai', label: 'Asistente', icon: LuBrain },
   { id: 'subs', label: 'Subtítulos', icon: LuCaptions },
   { id: 'fxlib', label: 'Biblioteca', icon: LuWandSparkles },
 ];
@@ -390,6 +392,7 @@ export function AssetsPanel() {
       {tab === 'audio' && <AudioTab />}
       {tab === 'fxlib' && <FxLibrary />}
       {tab === 'subs' && <SubtitlesPanel />}
+      {tab === 'ai' && <AssistantPanel />}
     </div>
   );
 }
