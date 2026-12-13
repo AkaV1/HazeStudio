@@ -8,11 +8,11 @@ import {
   LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
   LuImport, LuMusic, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
   LuMove, LuCrop, LuPalette, LuArrowLeftRight, LuAudioLines, LuTrash2, LuCopy, LuSlidersHorizontal,
-  LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions,
+  LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions, LuDiamond,
 } from 'react-icons/lu';
 import {
   store, useStore, getState, undo, redo, togglePlay, seek, pause, selectClip, splitAtPlayhead, deleteSelected,
-  duplicateClip, addOverlay, detachAudio, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
+  duplicateClip, toggleAllKeyframes, addOverlay, detachAudio, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
 } from '../../store/store.js';
 import { engine } from '../../lib/engine.js';
 import { goHome } from '../../lib/projects.js';
@@ -22,7 +22,7 @@ import { RESOLUTIONS, RATIOS, effectLabel, transitionLabel } from '../../lib/pre
 import { stopPreview } from '../../lib/synth.js';
 import { timecode, rulerLabel, clamp } from '../../lib/time.js';
 import { snapTime, rowAtClientY } from '../../lib/snap.js';
-import { allTimes } from '../../lib/keyframes.js';
+import { allTimes, propsFor, kfIndexAt, localTime } from '../../lib/keyframes.js';
 import { Monitor } from '../Preview.jsx';
 import Inspector from '../Inspector.jsx';
 import { AssetsPanel } from '../AssetsPanel.jsx';
@@ -625,7 +625,13 @@ function OverlayPicker({ onDone }) {
 
 function BottomBar({ onOpenSheet }) {
   const clip = useStore((s) => findClip(s.tracks, s.selectedId)?.clip ?? null);
-  const tools = clip ? clipTools(clip, onOpenSheet) : null;
+  const t = useStore((s) => s.currentTime);
+  const kfOn = !!clip && propsFor(clip).some((p) => kfIndexAt(clip.keyframes?.[p], localTime(clip, t)) >= 0);
+  let tools = clip ? clipTools(clip, onOpenSheet) : null;
+  if (tools && propsFor(clip).length) {
+    // botón rápido: añade/quita un keyframe de todas las propiedades en el cabezal
+    tools = [{ icon: LuDiamond, label: kfOn ? 'Quitar ◆' : 'Keyframe', active: kfOn, run: () => toggleAllKeyframes(clip.id) }, ...tools];
+  }
   return (
     <nav className="safe-bottom safe-x shrink-0 border-t border-line bg-[#101013]">
       <div className="flex items-stretch">
@@ -640,7 +646,7 @@ function BottomBar({ onOpenSheet }) {
         )}
         <div className="flex min-w-0 flex-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
           {clip
-            ? tools.map((t) => <Tool key={t.label} icon={t.icon} label={t.label} onClick={t.run} danger={t.danger} />)
+            ? tools.map((t) => <Tool key={t.label} icon={t.icon} label={t.label} onClick={t.run} danger={t.danger} active={t.active} />)
             : ROOT_TOOLS.map((t) => <Tool key={t.label} icon={t.icon} label={t.label} onClick={() => onOpenSheet(t.sheet)} />)}
         </div>
       </div>
