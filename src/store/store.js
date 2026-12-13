@@ -11,6 +11,8 @@ import {
   TEXT_TEMPLATES,
 } from '../lib/presets.js';
 import { clamp, uid } from '../lib/time.js';
+import { buildLines } from '../lib/subtitles.js';
+import { getAnim } from '../lib/fx/anim.js';
 import {
   KF_PROPS, EPS, valueAt, setKf, kfIndexAt, hasKeyframes, localTime, splitKeyframes, shiftKeyframes,
   scaleKeyframes, propsFor, allTimes,
@@ -421,6 +423,50 @@ export function addOverlay(mediaId) {
   });
   if (placed) store.setState({ selectedId: placed });
   return placed;
+}
+
+// ------------------------------------------------------------ subtítulos
+const animDefaults = (id) => {
+  const o = {};
+  for (const d of getAnim(id)?.params || []) o[d.id] = d.def;
+  return o;
+};
+
+/** Crea (o rehace) la pista «Subtítulos» a partir de una lista de palabras con tiempo. */
+export function applySubtitles(words, styleId, opts = {}) {
+  const [W, H] = projectSize();
+  const lines = buildLines(words, styleId, opts, W, H);
+  if (!lines.length) return 0;
+  mutate((d) => {
+    const clips = lines.map((l) => {
+      const c = makeTextClip(null, l.start);
+      c.name = 'Subtítulo';
+      c.text = l.text;
+      c.duration = l.duration;
+      c.style = l.style;
+      c.transform = { ...c.transform, y: l.y, rotation: l.rot };
+      if (l.anim) c.anim = { in: { id: l.anim.id, duration: l.anim.duration, p: animDefaults(l.anim.id) } };
+      return c;
+    });
+    const nt = newTrack('text', 'Subtítulos');
+    nt.clips = clips;
+    nt.subs = { words, styleId, opts };
+    return { tracks: [nt, ...d.tracks.filter((t) => !t.subs)] };
+  });
+  return lines.length;
+}
+
+export const subtitleTrack = (s = store.getState()) => s.tracks.find((t) => t.subs) ?? null;
+
+/** Cambia estilo/opciones de los subtítulos ya creados (se regeneran desde las palabras guardadas). */
+export function restyleSubtitles(styleId, optsPatch = {}) {
+  const t = subtitleTrack();
+  if (!t) return 0;
+  return applySubtitles(t.subs.words, styleId ?? t.subs.styleId, { ...t.subs.opts, ...optsPatch });
+}
+
+export function removeSubtitles() {
+  mutate((d) => (d.tracks.some((t) => t.subs) ? { tracks: d.tracks.filter((t) => !t.subs) } : null));
 }
 
 /** Duplica un clip justo después del original. */

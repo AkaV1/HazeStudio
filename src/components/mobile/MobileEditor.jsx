@@ -8,7 +8,7 @@ import {
   LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
   LuImport, LuMusic, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
   LuMove, LuCrop, LuPalette, LuArrowLeftRight, LuAudioLines, LuTrash2, LuCopy, LuSlidersHorizontal,
-  LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2,
+  LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions,
 } from 'react-icons/lu';
 import {
   store, useStore, getState, undo, redo, togglePlay, seek, pause, selectClip, splitAtPlayhead, deleteSelected,
@@ -499,6 +499,7 @@ const ROOT_TOOLS = [
   { icon: LuMusic, label: 'Audio', sheet: { kind: 'assets', tab: 'audio', title: 'Audio' } },
   { icon: LuType, label: 'Texto', sheet: { kind: 'assets', tab: 'text', title: 'Texto' } },
   { icon: LuLayers, label: 'Superponer', sheet: { kind: 'overlay', title: 'Superponer foto o video' } },
+  { icon: LuCaptions, label: 'Subtítulos', sheet: { kind: 'assets', tab: 'subs', title: 'Subtítulos' } },
   { icon: LuSticker, label: 'Stickers', sheet: { kind: 'assets', tab: 'stickers', title: 'Stickers' } },
   { icon: LuSparkles, label: 'Efectos', sheet: { kind: 'assets', tab: 'effects', title: 'Filtros y efectos' } },
   { icon: LuWandSparkles, label: 'Biblioteca', sheet: { kind: 'assets', tab: 'fxlib', title: 'Biblioteca de efectos' } },

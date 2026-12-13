@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   LuImport, LuType, LuSticker, LuSparkles, LuArrowLeftRight, LuMusic, LuPlus, LuPlay, LuPause,
-  LuFilm, LuImage, LuMusic2, LuUpload, LuLoader, LuWandSparkles,
+  LuFilm, LuImage, LuMusic2, LuUpload, LuLoader, LuWandSparkles, LuCaptions,
 } from 'react-icons/lu';
 import {
   store, useStore, addAsset, toast,
@@ -16,6 +16,7 @@ import { assetPointerProps } from '../lib/assetDrag.js';
 import { shortTime } from '../lib/time.js';
 import { engine } from '../lib/engine.js';
 import { FxLibrary } from './FxLibrary.jsx';
+import { SubtitlesPanel } from './Subtitles.jsx';
 
 export const ASSET_TABS = [
   { id: 'media', label: 'Medios', icon: LuImport },
@@ -24,6 +25,7 @@ export const ASSET_TABS = [
   { id: 'effects', label: 'Efectos', icon: LuSparkles },
   { id: 'transitions', label: 'Transiciones', icon: LuArrowLeftRight },
   { id: 'audio', label: 'Audio', icon: LuMusic },
+  { id: 'subs', label: 'Subtítulos', icon: LuCaptions },
   { id: 'fxlib', label: 'Biblioteca', icon: LuWandSparkles },
 ];
 
@@ -387,6 +389,7 @@ export function AssetsPanel() {
       {tab === 'transitions' && <TransitionsTab />}
       {tab === 'audio' && <AudioTab />}
       {tab === 'fxlib' && <FxLibrary />}
+      {tab === 'subs' && <SubtitlesPanel />}
     </div>
   );
 }
