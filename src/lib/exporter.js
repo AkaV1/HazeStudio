@@ -191,7 +191,7 @@ export async function startExport(override = null, attempt = 0) {
       }
     }
     const url = URL.createObjectURL(blob);
-    const safe = (s.project.name || 'LineCut').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim() || 'LineCut';
+    const safe = (s.project.name || 'HazeStudio').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim() || 'HazeStudio';
     const seconds = await probeDuration(url);
     const wall = (performance.now() - wallStart) / 1000;
     // Si el archivo dura mucho menos que el proyecto, algo falló: se reintenta con menos calidad.

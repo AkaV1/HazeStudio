@@ -35,7 +35,7 @@ cp linecut/assets/logo.png AppDir/usr/share/icons/hicolor/512x512/apps/linecut.p
 cat > AppDir/linecut.desktop <<'DESK'
 [Desktop Entry]
 Type=Application
-Name=LineCut
+Name=Haze Studio
 Comment=Editor de video
 Exec=linecut
 Icon=linecut

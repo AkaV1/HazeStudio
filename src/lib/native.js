@@ -17,7 +17,7 @@ const Gallery = registerPlugin('Gallery'); // plugin propio (se añade al proyec
 
 const CHUNK = 3 * 512 * 1024; // múltiplo de 3 → cada trozo es base64 válido por sí solo
 
-/** Guarda el video en la galería (Movies/LineCut) sin pasar por la hoja de compartir. */
+/** Guarda el video en la galería (Movies/HazeStudio) sin pasar por la hoja de compartir. */
 export async function saveToGallery(blob, filename, onProgress) {
   if (!isNative) throw new Error('Solo disponible en la app');
   await Gallery.begin({ name: filename, mime: blob.type || 'video/mp4' });

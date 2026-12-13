@@ -652,7 +652,7 @@ class Editor(QWidget):
             self._warned_audio = True
             from PySide6.QtGui import QGuiApplication
             if QGuiApplication.platformName() != "offscreen":
-                QMessageBox.information(self, "LineCut", "No se encontró una salida de audio (pw-cat, paplay o aplay).\n"
+                QMessageBox.information(self, "Haze Studio", "No se encontró una salida de audio (pw-cat, paplay o aplay).\n"
                                         "La vista previa se verá sin sonido, pero el video exportado sí lleva audio.")
         self.playing = True
         self._show_audio_state()
@@ -735,12 +735,12 @@ class Editor(QWidget):
         for f in files:
             QApplication.processEvents()
             if not kind_of(f):
-                QMessageBox.warning(self, "LineCut", f"Formato no compatible:\n{Path(f).name}")
+                QMessageBox.warning(self, "Haze Studio", f"Formato no compatible:\n{Path(f).name}")
                 continue
             try:
                 item = storage.import_media(self.doc, f)
             except Exception as e:  # noqa: BLE001
-                QMessageBox.warning(self, "LineCut", f"No se pudo importar {Path(f).name}:\n{e}")
+                QMessageBox.warning(self, "Haze Studio", f"No se pudo importar {Path(f).name}:\n{e}")
                 continue
             self.paths = storage.media_paths(self.doc)
             self.provider.paths = self.paths

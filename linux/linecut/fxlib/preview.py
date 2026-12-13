@@ -68,7 +68,7 @@ def thumb(kind: str, id: str, params: dict | None = None, t: float = 0.0, W: int
     if kind == "text":
         bg = np.full((H, W, 3), (28, 30, 44), np.uint8)
         clip = model.text_clip(None, 0.0)
-        clip["text"] = "LineCut"
+        clip["text"] = "Haze Studio"
         clip["duration"] = 2.4
         clip["style"] = {**clip["style"], "size": 30, "color": "#ffffff"}
         k = W / 640.0

@@ -131,7 +131,7 @@ export default function ExportDialog() {
                 }`}
               >
                 {gal.state === 'saving' && `Guardando en la galería… ${Math.round((gal.p ?? 0) * 100)}%`}
-                {gal.state === 'ok' && 'Guardado en la galería (carpeta Movies/LineCut)'}
+                {gal.state === 'ok' && 'Guardado en la galería (carpeta Movies/HazeStudio)'}
                 {gal.state === 'err' && `No se pudo guardar en la galería: ${gal.text}. Usa «Compartir» para guardarlo.`}
               </div>
             )}

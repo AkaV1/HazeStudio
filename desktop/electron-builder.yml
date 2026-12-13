@@ -1,5 +1,5 @@
 appId: com.linecut.desktop
-productName: LineCut
+productName: Haze Studio
 directories:
   output: dist
 files:

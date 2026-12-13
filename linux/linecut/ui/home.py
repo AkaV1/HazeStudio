@@ -46,7 +46,7 @@ class Home(QWidget):
         if not pm.isNull():
             logo.setPixmap(pm.scaledToHeight(44, Qt.TransformationMode.SmoothTransformation))
         head.addWidget(logo)
-        t = QLabel("LineCut")
+        t = QLabel("Haze Studio")
         t.setStyleSheet("font-size:26px;font-weight:700;")
         head.addWidget(t)
         head.addStretch(1)

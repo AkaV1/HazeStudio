@@ -1,10 +1,10 @@
 ; Instalador de LineCut para Windows (Inno Setup). Se instala por usuario, sin permisos de administrador.
 [Setup]
-AppName=LineCut
+AppName=Haze Studio
 AppVersion=1.0.0
-AppPublisher=LineCut
+AppPublisher=Haze Studio
 DefaultDirName={autopf}\LineCut
-DefaultGroupName=LineCut
+DefaultGroupName=Haze Studio
 PrivilegesRequired=lowest
 OutputDir=out
 OutputBaseFilename=LineCut-Setup
@@ -25,8 +25,8 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Gr
 Source: "dist\LineCut\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{group}\LineCut"; Filename: "{app}\LineCut.exe"
-Name: "{autodesktop}\LineCut"; Filename: "{app}\LineCut.exe"; Tasks: desktopicon
+Name: "{group}\Haze Studio"; Filename: "{app}\LineCut.exe"
+Name: "{autodesktop}\Haze Studio"; Filename: "{app}\LineCut.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\LineCut.exe"; Description: "Abrir LineCut"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\LineCut.exe"; Description: "Abrir Haze Studio"; Flags: nowait postinstall skipifsilent

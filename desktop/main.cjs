@@ -31,7 +31,7 @@ function createWindow() {
     minHeight: 600,
     show: !SELFTEST,
     backgroundColor: '#121214',
-    title: 'LineCut',
+    title: 'Haze Studio',
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {

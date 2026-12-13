@@ -1,8 +1,8 @@
 {
   "name": "linecut",
-  "productName": "LineCut",
+  "productName": "Haze Studio",
   "version": "1.0.0",
-  "description": "LineCut: editor de video multipista",
+  "description": "Haze Studio: editor de video multipista",
   "author": { "name": "LineCut", "email": "linecut@users.noreply.github.com" },
   "homepage": "https://github.com/AkaV1/VideoEditor",
   "license": "UNLICENSED",

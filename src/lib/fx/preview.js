@@ -25,7 +25,7 @@ function sample(W, H) {
   x.fillStyle = '#1b1830';
   x.beginPath(); x.moveTo(0, H); x.lineTo(W * 0.22, H * 0.55); x.lineTo(W * 0.42, H * 0.8); x.lineTo(W * 0.62, H * 0.5); x.lineTo(W * 0.85, H * 0.82); x.lineTo(W, H * 0.6); x.lineTo(W, H); x.fill();
   x.fillStyle = '#e8456b'; x.fillRect(W * 0.12, H * 0.62, W * 0.12, H * 0.2);
-  x.fillStyle = '#fff'; x.font = `bold ${Math.round(H * 0.2)}px sans-serif`; x.textAlign = 'center'; x.fillText('LineCut', W * 0.5, H * 0.45);
+  x.fillStyle = '#fff'; x.font = `bold ${Math.round(H * 0.2)}px sans-serif`; x.textAlign = 'center'; x.fillText('Haze Studio', W * 0.5, H * 0.45);
   x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = Math.max(1, H / 60);
   for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo(W * i / 6, 0); x.lineTo(W * i / 6, H); x.stroke(); }
   samples.set(key, c);

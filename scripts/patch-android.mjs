@@ -113,13 +113,13 @@ public class GalleryPlugin extends Plugin {
         }
         cleanup(true);
         try {
-            String name = call.getString("name", "LineCut.mp4");
+            String name = call.getString("name", "HazeStudio.mp4");
             String mime = call.getString("mime", "video/mp4");
             ContentResolver r = getContext().getContentResolver();
             ContentValues v = new ContentValues();
             v.put(MediaStore.Video.Media.DISPLAY_NAME, name);
             v.put(MediaStore.Video.Media.MIME_TYPE, mime);
-            v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/LineCut");
+            v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/HazeStudio");
             v.put(MediaStore.Video.Media.IS_PENDING, 1);
             uri = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
             if (uri == null) throw new Exception("No se pudo crear el archivo");

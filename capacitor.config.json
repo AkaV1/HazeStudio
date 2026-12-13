@@ -1,6 +1,6 @@
 {
   "appId": "com.linecut.app",
-  "appName": "LineCut",
+  "appName": "Haze Studio",
   "webDir": "dist",
   "backgroundColor": "#121214",
   "android": {

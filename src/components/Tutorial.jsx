@@ -50,7 +50,7 @@ const ArtWelcome = () => (
   <div className="flex h-[170px] flex-col items-center justify-center gap-3">
     <img src="logo.png" alt="" className="h-24 w-24 rounded-3xl shadow-[0_0_40px_color-mix(in srgb,var(--color-accent) 45%,transparent)]" draggable={false} />
     <div className="text-[22px] font-bold tracking-tight">
-      Line<span className="text-brand">Cut</span>
+      Haze <span className="text-brand">Studio</span>
     </div>
   </div>
 );
@@ -180,7 +180,7 @@ const ArtExport = () => (
 const SLIDES = [
   {
     art: <ArtWelcome />,
-    title: 'Bienvenido a LineCut',
+    title: 'Bienvenido a Haze Studio',
     text: 'Edita videos desde tu teléfono: corta, añade texto, efectos, música y animaciones. Te explicamos lo básico en menos de un minuto.',
   },
   {
@@ -216,7 +216,7 @@ const SLIDES = [
   {
     art: <ArtExport />,
     title: '7. Exporta a tu galería',
-    text: 'Cuando termines pulsa «Exportar», elige resolución y fotogramas. El video se guarda directo en tu galería (carpeta Movies/LineCut). Mantén la app abierta mientras exporta.',
+    text: 'Cuando termines pulsa «Exportar», elige resolución y fotogramas. El video se guarda directo en tu galería (carpeta Movies/HazeStudio). Mantén la app abierta mientras exporta.',
   },
 ];
 

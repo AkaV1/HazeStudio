@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
 STEPS = [
-    ("Bienvenido a LineCut", "Un editor de video para tu escritorio.\nVamos a ver lo básico en un minuto."),
+    ("Bienvenido a Haze Studio", "Un editor de video para tu escritorio.\nVamos a ver lo básico en un minuto."),
     ("1 · Crea un proyecto", "En la pantalla de inicio pulsa «Nuevo proyecto» y elige el formato:\n16:9, 9:16, 1:1 o 4:3."),
     ("2 · Importa tus medios", "En el panel «Medios» pulsa «Importar medios» o arrastra archivos a la ventana.\n"
                               "Haz doble clic en un medio, o arrástralo, para ponerlo en la línea de tiempo."),

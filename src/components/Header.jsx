@@ -19,9 +19,9 @@ export default function Header() {
       <div className="flex h-12 items-center gap-2 px-2 sm:px-3">
         <IconBtn icon={LuChevronLeft} title="Mis proyectos" onClick={goHome} className="h-8 w-8" />
         <div className="flex items-center gap-2">
-          <img src="logo.png" alt="LineCut" className="h-8 w-8 rounded-lg" draggable={false} />
+          <img src="logo.png" alt="Haze Studio" className="h-8 w-8 rounded-lg" draggable={false} />
           <span className="hidden text-[15px] font-bold tracking-tight sm:inline">
-            Line<span className="text-brand">Cut</span>
+            Haze <span className="text-brand">Studio</span>
           </span>
         </div>
 

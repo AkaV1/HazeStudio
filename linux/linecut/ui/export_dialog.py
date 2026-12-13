@@ -60,7 +60,7 @@ class ExportDialog(QDialog):
         row = QHBoxLayout()
         videos = Path.home() / "Videos"
         base = videos if videos.exists() else Path.home()
-        safe = "".join(ch for ch in doc.data["name"] if ch.isalnum() or ch in " -_") or "LineCut"
+        safe = "".join(ch for ch in doc.data["name"] if ch.isalnum() or ch in " -_") or "HazeStudio"
         self.path = QLineEdit(str(base / f"{safe}.mp4"))
         pick = QPushButton("…")
         pick.setFixedWidth(34)

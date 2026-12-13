@@ -22,7 +22,7 @@ from .ui.tutorial import TutorialDialog
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("LineCut")
+        self.setWindowTitle("Haze Studio")
         self.setWindowIcon(QIcon(str(assets_dir() / "logo.png")))
         self.resize(1360, 820)
         self.stack = QStackedWidget()
@@ -86,7 +86,7 @@ class MainWindow(QMainWindow):
         d = self.editor.doc
         if d.duration <= 0:
             from PySide6.QtWidgets import QMessageBox
-            QMessageBox.information(self, "LineCut", "Añade algún clip a la línea de tiempo antes de exportar.")
+            QMessageBox.information(self, "Haze Studio", "Añade algún clip a la línea de tiempo antes de exportar.")
             return
         self.editor.stop()
         storage.save(d)
@@ -118,7 +118,7 @@ class MainWindow(QMainWindow):
 
 def make_app(argv) -> QApplication:
     app = QApplication(argv)
-    app.setApplicationName("LineCut")
+    app.setApplicationName("Haze Studio")
     app.setApplicationVersion(__version__)
     app.setDesktopFileName("linecut")
     app.setStyle("Fusion")

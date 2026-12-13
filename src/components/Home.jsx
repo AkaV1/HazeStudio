@@ -127,9 +127,9 @@ export default function Home() {
     <div className="flex h-full flex-col bg-app">
       <header className="safe-top safe-x shrink-0 border-b border-line bg-hdr">
         <div className="flex h-14 items-center gap-2.5 px-4">
-          <img src="logo.png" alt="LineCut" className="h-9 w-9 rounded-lg" draggable={false} />
+          <img src="logo.png" alt="Haze Studio" className="h-9 w-9 rounded-lg" draggable={false} />
           <span className="text-[18px] font-bold tracking-tight">
-            Line<span className="text-brand">Cut</span>
+            Haze <span className="text-brand">Studio</span>
           </span>
           <div className="flex-1" />
           <ThemeButton className="h-9 w-9" />
