@@ -1,4 +1,6 @@
 // Personalización de colores de la app (se guarda en este dispositivo).
+import { getPref, putPref, deletePref } from './db.js';
+
 const KEY = 'linecut_theme_v1';
 
 export const ACCENTS = [
@@ -22,7 +24,7 @@ export const BACKGROUNDS = [
   { id: 'vino', label: 'Vino', app: '#160f13', panel: '#241920', panel2: '#2d202a', line: '#3b2a35', hdr: '#1b1217' },
 ];
 
-export const DEFAULT_THEME = { accent: '#f2323f', bg: 'oscuro' };
+export const DEFAULT_THEME = { accent: '#f2323f', bg: 'oscuro', img: false, dim: 70 };
 
 function hex2rgb(h) {
   const n = parseInt(h.replace('#', ''), 16);
@@ -33,10 +35,56 @@ function rgb2hex([r, g, b]) {
 }
 const mix = (a, b, t) => hex2rgb(a).map((v, i) => v + (hex2rgb(b)[i] - v) * t);
 
+let bgUrl = null;
+
+/** Carga la imagen de fondo guardada (si hay) y reaplica el tema. */
+export async function initBgImage() {
+  try {
+    const blob = await getPref('bgimage');
+    if (blob) {
+      bgUrl = URL.createObjectURL(blob);
+      applyTheme(loadTheme());
+    }
+  } catch {
+    /* sin IndexedDB */
+  }
+}
+
+/** Reduce la imagen elegida (máx. 1600 px) y la guarda como fondo. */
+export async function setBgImage(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+  if (!blob) throw new Error('No pude leer esa imagen');
+  try {
+    await putPref('bgimage', blob);
+  } catch {
+    /* se usa solo esta sesión */
+  }
+  if (bgUrl) URL.revokeObjectURL(bgUrl);
+  bgUrl = URL.createObjectURL(blob);
+}
+
+export async function clearBgImage() {
+  if (bgUrl) URL.revokeObjectURL(bgUrl);
+  bgUrl = null;
+  try {
+    await deletePref('bgimage');
+  } catch {
+    /* nada */
+  }
+}
+
+export const hasBgImage = () => !!bgUrl;
+
 export function loadTheme() {
   try {
     const t = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (t && /^#[0-9a-f]{6}$/i.test(t.accent) && BACKGROUNDS.some((b) => b.id === t.bg)) return t;
+    if (t && /^#[0-9a-f]{6}$/i.test(t.accent) && BACKGROUNDS.some((b) => b.id === t.bg)) return { ...DEFAULT_THEME, ...t };
   } catch {
     /* sin almacenamiento */
   }
@@ -47,7 +95,11 @@ export function applyTheme(t) {
   const bg = BACKGROUNDS.find((b) => b.id === t.bg) || BACKGROUNDS[0];
   const st = document.documentElement.style;
   const set = (k, v) => st.setProperty(`--color-${k}`, v);
-  set('app', bg.app);
+  const on = !!t.img && !!bgUrl;
+  st.setProperty('--app-solid', bg.app);
+  st.setProperty('--bg-image', on ? `url("${bgUrl}")` : 'none');
+  // con imagen de fondo, las superficies de la app se vuelven translúcidas para dejarla ver
+  set('app', on ? `color-mix(in srgb, ${bg.app} ${t.dim ?? 70}%, transparent)` : bg.app);
   set('panel', bg.panel);
   set('panel2', bg.panel2);
   set('line', bg.line);

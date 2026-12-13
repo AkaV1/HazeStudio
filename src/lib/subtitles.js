@@ -202,7 +202,7 @@ export function buildLines(words, styleId, opts, projectW, projectH) {
       text,
       start: ln.start,
       duration: dur,
-      style: { ...DEFAULT_TEXT_STYLE, ...st.style, size, strokeWidth: Math.round((st.style.strokeWidth || 0) * sizeMul * k * sc), shadowX: (st.style.shadowX || 0) * k, shadowY: (st.style.shadowY || 0) * k, color },
+      style: { ...DEFAULT_TEXT_STYLE, ...st.style, ...(opts.font ? { font: opts.font } : {}), size, strokeWidth: Math.round((st.style.strokeWidth || 0) * sizeMul * k * sc), shadowX: (st.style.shadowX || 0) * k, shadowY: (st.style.shadowY || 0) * k, color },
       y: yPos,
       rot: st.tilt ? (i % 2 ? st.tilt : -st.tilt) : 0,
       anim: st.anim,

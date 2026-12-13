@@ -5,11 +5,13 @@ let dbp = null;
 function open() {
   if (!dbp) {
     dbp = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
+      const req = indexedDB.open(DB_NAME, 2);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+        if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('prefs')) db.createObjectStore('prefs');
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -76,3 +78,11 @@ export async function storageUsage() {
     return null;
   }
 }
+
+// Fuentes importadas y preferencias (imagen de fondo, etc.)
+export const listFonts = () => run('fonts', 'readonly', (st) => wrap(st.getAll()));
+export const putFont = (rec) => run('fonts', 'readwrite', (st) => wrap(st.put(rec)));
+export const deleteFont = (id) => run('fonts', 'readwrite', (st) => wrap(st.delete(id)));
+export const getPref = (k) => run('prefs', 'readonly', (st) => wrap(st.get(k)));
+export const putPref = (k, v) => run('prefs', 'readwrite', (st) => wrap(st.put(v, k)));
+export const deletePref = (k) => run('prefs', 'readwrite', (st) => wrap(st.delete(k)));

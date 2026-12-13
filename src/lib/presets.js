@@ -47,6 +47,17 @@ export const FONTS = [
   ...WEB_FONTS,
 ];
 export const FONT_GROUPS = [...new Set(FONTS.map((f) => f.group))];
+/** Añade/quita fuentes importadas (modifica FONTS en el sitio). */
+export function registerFont(f) {
+  const i = FONTS.findIndex((x) => x.id === f.id);
+  if (i >= 0) FONTS[i] = f; else FONTS.push(f);
+  if (!FONT_GROUPS.includes(f.group)) FONT_GROUPS.push(f.group);
+}
+export function unregisterFont(id) {
+  const i = FONTS.findIndex((x) => x.id === id);
+  if (i >= 0) FONTS.splice(i, 1);
+  for (let k = FONT_GROUPS.length - 1; k >= 0; k--) if (!FONTS.some((f) => f.group === FONT_GROUPS[k])) FONT_GROUPS.splice(k, 1);
+}
 export const fontCss = (id) => FONTS.find((f) => f.id === id)?.css ?? FONTS[0].css;
 
 export const DEFAULT_TEXT_STYLE = {

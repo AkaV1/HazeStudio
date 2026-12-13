@@ -1,3 +1,4 @@
+import { importFontFile, removeCustomFont } from '../lib/customFonts.js';
 import { useState } from 'react';
 import {
   LuAlignLeft, LuAlignCenter, LuAlignRight, LuBold, LuItalic, LuTrash2, LuFlipHorizontal2,
@@ -286,6 +287,8 @@ function ColorTab({ clip }) {
 
 function FontPicker({ value, onChange }) {
   const [open, setOpen] = useState(false);
+  const [, bump] = useState(0);
+  const [msg, setMsg] = useState('');
   const cur = FONTS.find((f) => f.id === value) ?? FONTS[0];
   return (
     <div>
@@ -303,6 +306,34 @@ function FontPicker({ value, onChange }) {
       </div>
       {open && (
         <div className="mt-1.5 max-h-[230px] overflow-y-auto rounded-md border border-line bg-app p-1.5">
+          <label className="mb-1 flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-dashed border-accent/60 text-[13px] text-accent active:bg-accent/10">
+            ＋ Importar fuente (.ttf / .otf / .woff)
+            <input
+              type="file"
+              accept=".ttf,.otf,.woff,.woff2,font/*"
+              multiple
+              className="hidden"
+              onChange={async (e) => {
+                const files = [...e.target.files];
+                e.target.value = '';
+                setMsg('');
+                let last = null;
+                for (const f of files) {
+                  try {
+                    last = await importFontFile(f);
+                  } catch (err) {
+                    setMsg(err.message);
+                  }
+                }
+                bump((n) => n + 1);
+                if (last) {
+                  onChange(last);
+                  setOpen(false);
+                }
+              }}
+            />
+          </label>
+          {msg && <div className="px-1 pb-1 text-[11px] text-[#ff8a95]">{msg}</div>}
           {FONT_GROUPS.map((g) => (
             <div key={g}>
               <div className="px-1 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">{g}</div>
@@ -321,6 +352,19 @@ function FontPicker({ value, onChange }) {
                     style={{ fontFamily: f.css }}
                   >
                     {f.label}
+                    {f.custom && (
+                      <span
+                        role="button"
+                        aria-label="Quitar fuente"
+                        className="float-right px-1 text-muted"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeCustomFont(f.id).then(() => bump((n) => n + 1));
+                        }}
+                      >
+                        ✕
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

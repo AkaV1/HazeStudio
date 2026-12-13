@@ -7,6 +7,7 @@ const LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2';
 export const ASR_MODELS = {
   fast: { id: 'Xenova/whisper-tiny', label: 'Rápido (40 MB)', words: false },
   good: { id: 'onnx-community/whisper-base_timestamped', label: 'Preciso (90 MB)', words: true },
+  best: { id: 'Xenova/whisper-small', label: 'Máxima precisión (250 MB)', words: false },
 };
 export const ASR_LANGS = [
   { id: 'spanish', label: 'Español' },
@@ -63,6 +64,17 @@ export async function clipAudio16k(clip) {
   return out.getChannelData(0);
 }
 
+/** Sube el volumen de audios flojos (sin pasar de 0.95) para que Whisper los entienda mejor. */
+function normalize(a) {
+  let peak = 0;
+  for (let i = 0; i < a.length; i += 7) peak = Math.max(peak, Math.abs(a[i]));
+  if (peak < 0.02 || peak > 0.6) return a;
+  const g = Math.min(8, 0.9 / peak);
+  const o = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) o[i] = a[i] * g;
+  return o;
+}
+
 async function getPipe(modelKey, onStatus) {
   if (pipes.has(modelKey)) return pipes.get(modelKey);
   const L = await loadLib();
@@ -99,7 +111,7 @@ async function getPipe(modelKey, onStatus) {
  */
 export async function transcribeClip(clip, { model = 'fast', lang = 'spanish', onStatus } = {}) {
   onStatus?.('Preparando audio…');
-  const audio = await clipAudio16k(clip);
+  const audio = normalize(await clipAudio16k(clip));
   if (audio.length < 1600) throw new Error('El clip es demasiado corto');
   let pipe;
   try {
@@ -120,25 +132,111 @@ export async function transcribeClip(clip, { model = 'fast', lang = 'spanish', o
     res = await pipe(audio, { ...opts, return_timestamps: true });
   }
   const map = (t) => clip.start + t / clip.speed;
-  const chunks = (res.chunks || []).filter((c) => c.timestamp && c.text?.trim());
+  const voiced = voicedMask(audio);
+  const junk = /^[\s\[\(♪\-–—*]*(música|music|aplausos|applause|silencio|risas|laughter)?[\s\]\)♪\-–—*.]*$/i;
+  const spam = /(amara\.org|subtítulos realizados|suscríbete|subscribe|thanks for watching|gracias por ver)/i;
   const sec = (c) => [c.timestamp[0] ?? 0, c.timestamp[1] ?? (c.timestamp[0] ?? 0) + 0.5];
-  if (ASR_MODELS[model].words && chunks.length && chunks.every((c) => c.text.trim().split(/\s+/).length === 1)) {
-    return {
-      kind: 'words',
-      words: chunks.map((c) => {
+  const raw = (res.chunks || []).filter((c) => c.timestamp && c.text?.trim());
+  const dur = audio.length / 16000;
+
+  if (ASR_MODELS[model].words && raw.length && raw.every((c) => c.text.trim().split(/\s+/).length === 1)) {
+    const words = raw
+      .filter((c) => !junk.test(c.text) && !spam.test(c.text))
+      .map((c) => {
         const [a, b] = sec(c);
         return { w: c.text.trim(), s: map(a), e: map(Math.max(b, a + 0.1)) };
-      }),
-    };
+      });
+    return { kind: 'words', words };
   }
-  if (!chunks.length && res.text?.trim()) {
-    return { kind: 'segments', segments: [{ text: res.text.trim(), s: clip.start, e: clip.start + clip.duration }] };
+
+  // Segmentos: se filtra lo inventado en silencios y se reparten las palabras solo sobre el habla real
+  let segs = raw.map((c) => {
+    const [a, b] = sec(c);
+    return { text: c.text.trim(), a, b: Math.min(Math.max(b, a + 0.3), dur) };
+  });
+  if (!segs.length && res.text?.trim()) segs = [{ text: res.text.trim(), a: 0, b: dur }];
+  segs = segs.filter((g) => !junk.test(g.text) && !spam.test(g.text) && voicedRatio(voiced, g.a, g.b) > 0.06);
+  segs = segs.filter((g, i) => i === 0 || g.text.toLowerCase() !== segs[i - 1].text.toLowerCase());
+  const words = [];
+  for (const g of segs) {
+    for (const w of alignWords(g.text, g.a, g.b, voiced)) words.push({ w: w.w, s: map(w.s), e: map(w.e) });
   }
-  return {
-    kind: 'segments',
-    segments: chunks.map((c) => {
-      const [a, b] = sec(c);
-      return { text: c.text.trim(), s: map(a), e: map(b) };
-    }),
-  };
+  return { kind: 'words', words };
+}
+
+// --- Alineación con la energía real del audio -------------------------------------------------
+const FR = 320; // 20 ms a 16 kHz
+
+/** true por cada trozo de 20 ms donde hay voz (umbral relativo, huecos cortos rellenados). */
+export function voicedMask(audio) {
+  const n = Math.floor(audio.length / FR);
+  const rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let j = i * FR; j < (i + 1) * FR; j++) sum += audio[j] * audio[j];
+    rms[i] = Math.sqrt(sum / FR);
+  }
+  const sorted = Float32Array.from(rms).sort();
+  const p90 = sorted[Math.floor(n * 0.9)] || 0;
+  const thr = Math.max(0.004, p90 * 0.14);
+  const v = new Uint8Array(n);
+  for (let i = 0; i < n; i++) v[i] = rms[i] > thr ? 1 : 0;
+  // rellena huecos de menos de 160 ms (consonantes, respiraciones)
+  let i = 0;
+  while (i < n) {
+    if (v[i]) { i++; continue; }
+    let j = i;
+    while (j < n && !v[j]) j++;
+    if (i > 0 && j < n && j - i < 8) for (let k = i; k < j; k++) v[k] = 1;
+    i = j;
+  }
+  return v;
+}
+
+function voicedRatio(v, a, b) {
+  const fa = Math.max(0, Math.floor(a / 0.02));
+  const fb = Math.min(v.length, Math.ceil(b / 0.02));
+  if (fb <= fa) return 0;
+  let c = 0;
+  for (let i = fa; i < fb; i++) c += v[i];
+  return c / (fb - fa);
+}
+
+const wWeight = (w) => Math.max(2, w.replace(/[^\p{L}\p{N}]/gu, '').length);
+
+/** Reparte las palabras de un texto sobre los trozos con voz del intervalo [a,b] (segundos del audio). */
+function alignWords(text, a, b, v) {
+  const toks = text.split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  const fa = Math.max(0, Math.floor(a / 0.02));
+  const fb = Math.min(v.length, Math.ceil(b / 0.02));
+  const idx = [];
+  for (let i = fa; i < fb; i++) if (v[i]) idx.push(i);
+  if (idx.length < toks.length * 3) {
+    // casi sin energía detectable: reparto proporcional simple
+    const tot = toks.reduce((x, t) => x + wWeight(t), 0);
+    let acc = 0;
+    return toks.map((w) => {
+      const s = a + (acc / tot) * (b - a);
+      acc += wWeight(w);
+      return { w, s, e: Math.max(s + 0.12, a + (acc / tot) * (b - a) - 0.03) };
+    });
+  }
+  const tot = toks.reduce((x, t) => x + wWeight(t), 0);
+  let acc = 0;
+  return toks.map((w) => {
+    const f0 = acc / tot;
+    acc += wWeight(w);
+    const f1 = acc / tot;
+    const i0 = idx[Math.min(idx.length - 1, Math.floor(f0 * idx.length))];
+    const i1 = idx[Math.min(idx.length - 1, Math.max(0, Math.ceil(f1 * idx.length) - 1))];
+    const s = i0 * 0.02;
+    // si la palabra cruza una pausa larga, termina donde se acaba el habla antes de la pausa
+    let end = i1;
+    const k0 = idx.indexOf(i0);
+    for (let k = k0; k < idx.length - 1 && idx[k] < i1; k++) {
+      if (idx[k + 1] - idx[k] > 15) { end = idx[k]; break; }
+    }
+    return { w, s, e: Math.max(s + 0.12, (end + 1) * 0.02) };
+  });
 }

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { LuLoader, LuTrash2, LuMic, LuTextCursorInput } from 'react-icons/lu';
 import {
-  store, useStore, toast, applySubtitles, restyleSubtitles, removeSubtitles, subtitleTrack, findClip,
+  store, useStore, toast, applySubtitles, restyleSubtitles, removeSubtitles, subtitleTrack, findClip, editSubtitleLine, seek,
 } from '../store/store.js';
 import {
   SUB_STYLES, SUB_POSITIONS, getSubStyle, wordsFromText, wordsFromSegments,
 } from '../lib/subtitles.js';
 import { ASR_MODELS, ASR_LANGS, transcribeClip } from '../lib/asr.js';
-import { fontCss } from '../lib/presets.js';
+import { fontCss, FONTS, FONT_GROUPS } from '../lib/presets.js';
+import { importFontFile } from '../lib/customFonts.js';
 import { Segmented, Slider } from './ui.jsx';
 
 function Preview({ st, active, onClick }) {
@@ -62,9 +63,12 @@ export function SubtitlesPanel() {
   const [model, setModel] = useState('fast');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
+  const [font, setFont] = useState(track?.subs.opts.font ?? '');
+  const [, bump] = useState(0);
+  const [showLines, setShowLines] = useState(false);
   const [err, setErr] = useState('');
 
-  const opts = () => ({ pos, size, perLine });
+  const opts = () => ({ pos, size, perLine, font });
   const live = (patch, nextStyle) => {
     if (subtitleTrack()) restyleSubtitles(nextStyle ?? styleId, patch);
   };
@@ -138,6 +142,43 @@ export function SubtitlesPanel() {
         />
         <Slider label="Tamaño" value={size} min={50} max={150} unit="%" onChange={(v) => { setSize(v); live({ size: v }); }} />
         <Slider label="Palabras" value={perLine} min={1} max={6} onChange={(v) => { setPerLine(v); live({ perLine: v }); }} />
+        <div className="flex items-center gap-2">
+          <span className="w-[84px] shrink-0 text-[12px] text-[#b7b7c2]">Fuente</span>
+          <select
+            value={font}
+            onChange={(e) => { setFont(e.target.value); live({ font: e.target.value }); }}
+            className="min-w-0 flex-1 rounded-md border border-line bg-app px-2 py-2 text-[13px]"
+            style={{ fontFamily: font ? fontCss(font) : undefined }}
+          >
+            <option value="">La del estilo</option>
+            {FONT_GROUPS.map((g) => (
+              <optgroup key={g} label={g}>
+                {FONTS.filter((f) => f.group === g).map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <label className="flex h-9 shrink-0 cursor-pointer items-center rounded-md border border-dashed border-accent/60 px-2.5 text-[12px] text-accent active:bg-accent/10">
+            ＋ Importar
+            <input
+              type="file"
+              accept=".ttf,.otf,.woff,.woff2,font/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f) return;
+                try {
+                  const id = await importFontFile(f);
+                  setFont(id);
+                  bump((n) => n + 1);
+                  live({ font: id });
+                } catch (x) {
+                  setErr(x.message);
+                }
+              }}
+            />
+          </label>
+        </div>
       </div>
 
       <div className="border-t border-line/70 px-3 pt-3 space-y-2.5">
@@ -182,6 +223,39 @@ export function SubtitlesPanel() {
           {busy || (track ? 'Volver a generar' : 'Generar subtítulos')}
         </button>
         {err && <p className="rounded-md border border-[#e58]/50 bg-[#e58]/10 p-2 text-[12px] leading-snug text-[#ffb3c6] select-text">{err}</p>}
+        {track && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowLines(!showLines)}
+              className="flex h-9 w-full items-center justify-between rounded-lg border border-line px-3 text-[13px] text-[#d7d7df]"
+            >
+              <span>Corregir el texto ({track.clips.length} líneas)</span>
+              <span className="text-[10px] text-muted">{showLines ? '▲' : '▼'}</span>
+            </button>
+            {showLines && (
+              <div className="mt-1.5 max-h-[220px] space-y-1.5 overflow-y-auto">
+                {[...track.clips].sort((a, b) => a.start - b.start).map((c) => (
+                  <div key={c.id} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => seek(c.start + 0.05)}
+                      className="w-[44px] shrink-0 text-left text-[11px] text-muted tabular-nums"
+                    >
+                      {Math.floor(c.start / 60)}:{String(Math.floor(c.start % 60)).padStart(2, '0')}
+                    </button>
+                    <input
+                      key={c.id + c.text}
+                      defaultValue={c.text}
+                      onBlur={(e) => e.target.value.trim() !== c.text && editSubtitleLine(c.id, e.target.value)}
+                      className="h-8 min-w-0 flex-1 rounded border border-line bg-app px-2 text-[13px] outline-none focus:border-accent"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {track && (
           <button
             type="button"

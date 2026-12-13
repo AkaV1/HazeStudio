@@ -33,7 +33,7 @@ write(
   'values/ic_launcher_background.xml',
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#010101</color>
+    <color name="ic_launcher_background">#F5F1E8</color>
 </resources>
 `,
 );
@@ -49,7 +49,7 @@ write(
   'drawable/splash.xml',
   `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black"/>
+    <item android:drawable="@color/ic_launcher_background"/>
     <item android:width="200dp" android:height="200dp" android:gravity="center">
         <bitmap android:src="@drawable/splash_logo" android:gravity="fill"/>
     </item>

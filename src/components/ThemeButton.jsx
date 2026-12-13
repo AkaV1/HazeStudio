@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { LuPalette, LuX, LuCheck, LuRotateCcw } from 'react-icons/lu';
-import { ACCENTS, BACKGROUNDS, DEFAULT_THEME, applyTheme, loadTheme, saveTheme } from '../lib/theme.js';
+import { LuPalette, LuX, LuCheck, LuRotateCcw, LuImage, LuTrash2 } from 'react-icons/lu';
+import { ACCENTS, BACKGROUNDS, DEFAULT_THEME, applyTheme, loadTheme, saveTheme, setBgImage, clearBgImage, hasBgImage } from '../lib/theme.js';
 
 function ThemeDialog({ onClose }) {
   const [t, setT] = useState(loadTheme);
+  const [err, setErr] = useState('');
   const update = (patch) => {
     const n = { ...t, ...patch };
     setT(n);
@@ -68,8 +69,55 @@ function ThemeDialog({ onClose }) {
           ))}
         </div>
 
+        <div className="mb-1.5 mt-4 text-[12px] font-semibold text-muted">Imagen de fondo</div>
+        <div className="flex gap-2">
+          <label className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-accent/60 text-[13px] text-accent active:bg-accent/10">
+            <LuImage size={16} /> {t.img ? 'Cambiar imagen' : 'Elegir de la galería'}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f) return;
+                setErr('');
+                try {
+                  await setBgImage(f);
+                  update({ img: true });
+                } catch (x) {
+                  setErr(x.message || 'No pude usar esa imagen');
+                }
+              }}
+            />
+          </label>
+          {t.img && (
+            <button
+              onClick={async () => { await clearBgImage(); update({ img: false }); }}
+              aria-label="Quitar imagen"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-[#e58]"
+            >
+              <LuTrash2 size={16} />
+            </button>
+          )}
+        </div>
+        {err && <div className="mt-1 text-[11px] text-[#ff8a95]">{err}</div>}
+        {t.img && hasBgImage() && (
+          <label className="mt-2 flex items-center gap-2 text-[12px] text-[#b7b7c2]">
+            <span className="w-[96px] shrink-0">Oscurecer</span>
+            <input
+              type="range"
+              min={35}
+              max={95}
+              value={t.dim}
+              onChange={(e) => update({ dim: Number(e.target.value) })}
+              className="flex-1 accent-[var(--color-accent)]"
+            />
+          </label>
+        )}
+
         <button
-          onClick={() => { setT({ ...DEFAULT_THEME }); saveTheme({ ...DEFAULT_THEME }); }}
+          onClick={() => { clearBgImage(); setT({ ...DEFAULT_THEME }); saveTheme({ ...DEFAULT_THEME }); }}
           className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-line text-[13px] text-[#cfcfd8] hover:bg-white/5"
         >
           <LuRotateCcw size={15} /> Restablecer colores

@@ -1,6 +1,7 @@
 // Carga de fuentes web: el lienzo solo puede dibujar una fuente cuando ya está cargada.
 import manifest from './fonts.json';
 import { engine } from './engine.js';
+import { loadCustomFonts } from './customFonts.js';
 
 let all = null;
 
@@ -20,4 +21,5 @@ export function initFonts() {
   if (!document.fonts) return;
   document.fonts.addEventListener?.('loadingdone', () => engine.markDirty());
   loadFonts();
+  loadCustomFonts();
 }

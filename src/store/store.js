@@ -11,7 +11,7 @@ import {
   TEXT_TEMPLATES,
 } from '../lib/presets.js';
 import { clamp, uid } from '../lib/time.js';
-import { buildLines } from '../lib/subtitles.js';
+import { buildLines, wordsFromText, getSubStyle } from '../lib/subtitles.js';
 import { getAnim } from '../lib/fx/anim.js';
 import {
   KF_PROPS, EPS, valueAt, setKf, kfIndexAt, hasKeyframes, localTime, splitKeyframes, shiftKeyframes,
@@ -463,6 +463,28 @@ export function restyleSubtitles(styleId, optsPatch = {}) {
   const t = subtitleTrack();
   if (!t) return 0;
   return applySubtitles(t.subs.words, styleId ?? t.subs.styleId, { ...t.subs.opts, ...optsPatch });
+}
+
+/** Corrige el texto de una línea ya creada (y las palabras guardadas, para que no se pierda al cambiar de estilo). */
+export function editSubtitleLine(clipId, text) {
+  const t = subtitleTrack();
+  const c = t?.clips.find((x) => x.id === clipId);
+  const clean = String(text).replace(/\s+/g, ' ').trim();
+  if (!c || !clean) return;
+  const t0 = c.start - 0.001;
+  const t1 = c.start + c.duration;
+  const words = t.subs.words;
+  const inside = words.filter((w) => w.s >= t0 && w.s < t1);
+  const a = inside.length ? inside[0].s : c.start;
+  const b = inside.length ? inside[inside.length - 1].e : t1;
+  const repl = wordsFromText(clean, a, b);
+  const firstIdx = inside.length ? words.indexOf(inside[0]) : words.findIndex((w) => w.s >= t1);
+  const nw = [...words.slice(0, Math.max(0, firstIdx)), ...repl, ...words.slice(Math.max(0, firstIdx) + inside.length)];
+  mutate((d) => ({
+    tracks: d.tracks.map((tr) => (tr.subs
+      ? { ...tr, subs: { ...tr.subs, words: nw }, clips: tr.clips.map((x) => (x.id === clipId ? { ...x, text: getSubStyle(tr.subs.styleId).upper ? clean.toLocaleUpperCase('es') : clean } : x)) }
+      : tr)),
+  }));
 }
 
 export function removeSubtitles() {
