@@ -658,7 +658,7 @@ function BottomBar({ onOpenSheet }) {
 function Sheet({ sheet, onClose }) {
   const hasClip = useStore((s) => !!s.selectedId);
   return (
-    <div className="safe-bottom safe-x flex h-[44dvh] shrink-0 flex-col border-t border-line bg-panel">
+    <div className={`safe-bottom safe-x flex ${sheet.tab === 'subs' ? 'h-[52dvh]' : 'h-[44dvh]'} shrink-0 flex-col border-t border-line bg-panel`}>
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-line/70 px-3">
         <span className="text-[13px] font-semibold">{sheet.title}</span>
         <button

@@ -124,7 +124,7 @@ export function SubtitlesPanel() {
   };
 
   return (
-    <div className="pb-4">
+    <div className="h-full overflow-y-auto overscroll-contain pb-6">
       <div className="px-3 pt-3 pb-1.5 text-[12px] font-semibold text-[#d7d7df]">Estilo</div>
       <div className="flex gap-2 overflow-x-auto px-3 pb-2">
         {SUB_STYLES.map((s) => <Preview key={s.id} st={s} active={s.id === styleId} onClick={() => pickStyle(s.id)} />)}
@@ -149,10 +149,10 @@ export function SubtitlesPanel() {
         {source === 'auto' ? (
           <>
             <div className="flex gap-2">
-              <select value={lang} onChange={(e) => setLang(e.target.value)} className="flex-1 rounded-md border border-line bg-app px-2 py-2 text-[13px]">
+              <select value={lang} onChange={(e) => setLang(e.target.value)} className="min-w-0 flex-1 rounded-md border border-line bg-app px-2 py-2 text-[13px]">
                 {ASR_LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
-              <select value={model} onChange={(e) => setModel(e.target.value)} className="flex-[1.4] rounded-md border border-line bg-app px-2 py-2 text-[13px]">
+              <select value={model} onChange={(e) => setModel(e.target.value)} className="min-w-0 flex-[1.4] rounded-md border border-line bg-app px-2 py-2 text-[13px]">
                 {Object.entries(ASR_MODELS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
               </select>
             </div>

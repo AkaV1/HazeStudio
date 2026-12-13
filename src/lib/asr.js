@@ -5,8 +5,8 @@ import { getState } from '../store/store.js';
 const LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2';
 
 export const ASR_MODELS = {
-  fast: { id: 'Xenova/whisper-tiny', label: 'Rápido (≈40 MB)', words: false },
-  good: { id: 'onnx-community/whisper-base_timestamped', label: 'Preciso, palabra a palabra (≈90 MB)', words: true },
+  fast: { id: 'Xenova/whisper-tiny', label: 'Rápido (40 MB)', words: false },
+  good: { id: 'onnx-community/whisper-base_timestamped', label: 'Preciso (90 MB)', words: true },
 };
 export const ASR_LANGS = [
   { id: 'spanish', label: 'Español' },
