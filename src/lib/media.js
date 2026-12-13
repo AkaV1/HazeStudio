@@ -1,6 +1,6 @@
 // Importación de archivos locales: duración, dimensiones, miniaturas y forma de onda.
 import { uid } from './time.js';
-import { addMedia, updateMedia, toast, getState } from '../store/store.js';
+import { addMedia, updateMedia, toast, getState, addAsset, mainEnd, seek, selectClip } from '../store/store.js';
 import { putBlob } from './db.js';
 
 const EXT = {
@@ -208,9 +208,11 @@ export async function importFile(file) {
   return id;
 }
 
-export async function importFiles(fileList) {
+export async function importFiles(fileList, { add } = {}) {
   const files = Array.from(fileList || []);
   if (!files.length) return [];
+  const autoAdd = add ?? getState().appendMedia;
+  const startAt = mainEnd();
   const ids = [];
   for (const f of files) {
     try {
@@ -219,6 +221,15 @@ export async function importFiles(fileList) {
       toast(e.message || 'No se pudo importar el archivo');
     }
   }
-  if (ids.length) toast(ids.length === 1 ? 'Medio importado' : `${ids.length} medios importados`);
+  if (ids.length && autoAdd) {
+    // móvil: lo que eliges de la galería entra directo a la línea de tiempo, uno tras otro
+    for (const id of ids) {
+      const m = getState().media[id];
+      if (m) addAsset({ kind: m.kind === 'audio' ? 'audio' : 'media', id });
+    }
+    selectClip(null);
+    seek(startAt);
+    toast(ids.length === 1 ? 'Añadido a la línea de tiempo' : `${ids.length} medios añadidos`);
+  } else if (ids.length) toast(ids.length === 1 ? 'Medio importado' : `${ids.length} medios importados`);
   return ids;
 }

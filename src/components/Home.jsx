@@ -151,6 +151,19 @@ export default function Home() {
 
       <main className="safe-x min-h-0 flex-1 overflow-y-auto py-5">
         <div className="mx-auto max-w-5xl px-4">
+          <button
+            onClick={create}
+            disabled={busy}
+            className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-gradient-to-br from-accent to-[#8d1420] p-4 text-left shadow-lg active:scale-[0.99] disabled:opacity-60 sm:hidden"
+          >
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-black">
+              <LuPlus size={30} />
+            </span>
+            <span>
+              <span className="block text-[17px] font-bold text-white">Nuevo proyecto</span>
+              <span className="block text-[12.5px] text-white/80">Elige videos o fotos y empieza a editar</span>
+            </span>
+          </button>
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="text-[15px] font-semibold">Mis proyectos</h2>
             {usage && <span className="text-[11px] text-muted">Almacenamiento usado: {fmtBytes(usage.usage)}</span>}

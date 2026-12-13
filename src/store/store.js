@@ -76,6 +76,7 @@ export const store = createStore({
   assetTab: 'media',
   transSide: 'in', // transiciones: 'in' entrada | 'out' salida
   inspectorTab: null,
+  appendMedia: false, // móvil: los medios nuevos van al final de la pista de video
   panel: null, // diseño compacto: 'assets' | 'inspector' | null
   drag: null, // arrastre de recursos hacia la línea de tiempo
   toast: null,
@@ -366,7 +367,9 @@ export function insertClip(clip, preferTrackId = null) {
 /** Punto único para añadir recursos desde cualquier panel o desde el arrastre. */
 export function addAsset(payload, { time = null, trackId = null } = {}) {
   const s = store.getState();
-  const start = time ?? s.currentTime;
+  // en el móvil los medios se encadenan al final (como en las apps de edición de teléfono)
+  const chain = s.appendMedia && time === null && payload.kind === 'media';
+  const start = chain ? mainEnd(s) : time ?? s.currentTime;
   let clip = null;
   if (payload.kind === 'media') {
     const m = s.media[payload.id];
@@ -388,6 +391,23 @@ export function addAsset(payload, { time = null, trackId = null } = {}) {
     return applyTransition(payload.id, payload.clipId, payload.side);
   }
   if (clip) return insertClip(clip, trackId);
+}
+
+/** Duplica un clip justo después del original. */
+export function duplicateClip(id) {
+  const f = findClip(store.getState().tracks, id);
+  if (!f) return;
+  const c = JSON.parse(JSON.stringify(f.clip));
+  c.id = uid('clip');
+  c.start = clipEnd(f.clip);
+  insertClip(c, f.track.id);
+}
+
+/** Final de lo que ya hay en las pistas de video/imagen (donde se «encadena» el siguiente medio). */
+export function mainEnd(s = store.getState()) {
+  let e = 0;
+  for (const t of s.tracks) if (t.kind === 'video') for (const c of t.clips) if (c.type !== 'effect') e = Math.max(e, clipEnd(c));
+  return e;
 }
 
 export function selectClip(id) {

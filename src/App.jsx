@@ -12,6 +12,7 @@ import Timeline from './components/Timeline.jsx';
 import Inspector from './components/Inspector.jsx';
 import ExportDialog from './components/ExportDialog.jsx';
 import Home from './components/Home.jsx';
+import MobileEditor from './components/mobile/MobileEditor.jsx';
 import { AssetsPanel, AssetTabsVertical, ASSET_TABS } from './components/AssetsPanel.jsx';
 
 // ------------------------------------------------------------ diseño responsive
@@ -233,7 +234,7 @@ function CompactLandscape() {
 function Editor() {
   const { desktop, landscape } = useLayout();
   useShortcuts();
-  return desktop ? <Desktop /> : landscape ? <CompactLandscape /> : <CompactPortrait />;
+  return desktop ? <Desktop /> : landscape ? <CompactLandscape /> : <MobileEditor />;
 }
 
 export default function App() {

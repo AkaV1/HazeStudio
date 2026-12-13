@@ -202,7 +202,7 @@ export function Dropdown({ trigger, children, align = 'left', className = '' }) 
       {open && (
         <div
           className={`absolute z-[80] mt-1 min-w-[150px] rounded-lg border border-line bg-panel2 py-1 shadow-2xl ${
-            align === 'right' ? 'right-0' : 'left-0'
+            align === 'right' ? 'right-0' : align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0'
           }`}
           onClick={() => setOpen(false)}
         >

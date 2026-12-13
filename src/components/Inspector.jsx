@@ -452,18 +452,18 @@ function ProjectPanel() {
 }
 
 // ----------------------------------------------------------------- inspector
-export default function Inspector({ padRight = false }) {
+export default function Inspector({ padRight = false, hideTabs = false, forceTab = null }) {
   const clip = useStore((s) => findClip(s.tracks, s.selectedId)?.clip ?? null);
   const stored = useStore((s) => s.inspectorTab);
   if (!clip) return <div className="h-full overflow-y-auto bg-panel"><ProjectPanel /></div>;
 
   const tabs = tabsFor(clip.type);
-  const tab = tabs.includes(stored) ? stored : tabs[0];
+  const tab = tabs.includes(forceTab) ? forceTab : tabs.includes(stored) ? stored : tabs[0];
   const setTab = (t) => store.setState({ inspectorTab: t });
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="flex shrink-0 items-center border-b border-line" style={padRight ? { paddingRight: 36 } : undefined}>
+      <div className={`flex shrink-0 items-center border-b border-line ${hideTabs ? 'hidden' : ''}`} style={padRight ? { paddingRight: 36 } : undefined}>
         <div className="flex min-w-0 flex-1 overflow-x-auto">
           {tabs.map((t) => (
             <button

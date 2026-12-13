@@ -108,7 +108,7 @@ function SelectionBox({ cs, wrapRef }) {
 }
 
 // ----------------------------------------------------------------- monitor
-function Monitor() {
+export function Monitor({ emptyAction = null }) {
   const ratio = useStore((s) => s.project.ratio);
   const zoom = useStore((s) => s.previewZoom);
   const hasClips = useStore((s) => s.duration > 0);
@@ -155,9 +155,23 @@ function Monitor() {
           <div className="absolute inset-0" onPointerDown={onBackgroundDown} />
           <SelectionBox cs={cs} wrapRef={wrapRef} />
           {!hasClips && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-[12px] text-white/50">
-              Importa un video, imagen o añade texto para empezar
-            </div>
+            emptyAction ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
+                <button
+                  onClick={emptyAction}
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-3xl font-light text-black shadow-xl active:scale-95"
+                  aria-label="Añadir medios"
+                >
+                  +
+                </button>
+                <div className="text-[13px] font-medium text-white/90">Añade tu primer video o foto</div>
+                <div className="text-[11px] text-white/50">Toca el botón para elegirlos de tu galería</div>
+              </div>
+            ) : (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-[12px] text-white/50">
+                Importa un video, imagen o añade texto para empezar
+              </div>
+            )
           )}
         </div>
       </div>
