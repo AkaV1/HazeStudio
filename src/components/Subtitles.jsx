@@ -62,6 +62,7 @@ export function SubtitlesPanel() {
   const [model, setModel] = useState('fast');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
 
   const opts = () => ({ pos, size, perLine });
   const live = (patch, nextStyle) => {
@@ -80,6 +81,7 @@ export function SubtitlesPanel() {
   );
 
   const generate = async () => {
+    setErr('');
     try {
       let words;
       if (source === 'text') {
@@ -114,7 +116,8 @@ export function SubtitlesPanel() {
       const n = applySubtitles(words, styleId, opts());
       toast(`${n} subtítulos creados`);
     } catch (e) {
-      toast(e?.message || 'No se pudo generar');
+      setErr(e?.message || 'No se pudo generar');
+      toast('No se pudo generar');
     } finally {
       setBusy('');
     }
@@ -178,6 +181,7 @@ export function SubtitlesPanel() {
           {busy ? <LuLoader className="animate-spin" size={18} /> : source === 'auto' ? <LuMic size={18} /> : <LuTextCursorInput size={18} />}
           {busy || (track ? 'Volver a generar' : 'Generar subtítulos')}
         </button>
+        {err && <p className="rounded-md border border-[#e58]/50 bg-[#e58]/10 p-2 text-[12px] leading-snug text-[#ffb3c6] select-text">{err}</p>}
         {track && (
           <button
             type="button"

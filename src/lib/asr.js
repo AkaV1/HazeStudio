@@ -24,7 +24,11 @@ const pipes = new Map();
 async function loadLib() {
   if (!lib) {
     const url = LIB_URL; // variable: el empaquetador no intenta resolver la dirección
-    lib = await import(/* @vite-ignore */ url);
+    try {
+      lib = await import(/* @vite-ignore */ url);
+    } catch (e) {
+      throw new Error(`No se pudo descargar la librería de voz (revisa internet): ${e?.message || e}`.slice(0, 200));
+    }
     lib.env.allowLocalModels = false;
     lib.env.useBrowserCache = true;
   }
@@ -64,9 +68,7 @@ async function getPipe(modelKey, onStatus) {
   const L = await loadLib();
   const model = ASR_MODELS[modelKey];
   const files = {};
-  const pipe = await L.pipeline('automatic-speech-recognition', model.id, {
-    dtype: 'q8',
-    device: 'wasm',
+  const cb = {
     progress_callback: (p) => {
       if (p.status === 'progress' && p.file) {
         files[p.file] = p.progress;
@@ -74,7 +76,19 @@ async function getPipe(modelKey, onStatus) {
         onStatus?.(`Descargando modelo… ${Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)}%`);
       } else if (p.status === 'ready') onStatus?.('Modelo listo');
     },
-  });
+  };
+  // prueba varias combinaciones (cuantizado / completo, wasm / automático) hasta que una cargue
+  let pipe = null;
+  let lastErr = null;
+  for (const o of [{ dtype: 'q8', device: 'wasm' }, { dtype: 'fp32', device: 'wasm' }, {}]) {
+    try {
+      pipe = await L.pipeline('automatic-speech-recognition', model.id, { ...o, ...cb });
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (!pipe) throw lastErr;
   pipes.set(modelKey, pipe);
   return pipe;
 }
@@ -91,7 +105,8 @@ export async function transcribeClip(clip, { model = 'fast', lang = 'spanish', o
   try {
     pipe = await getPipe(model, onStatus);
   } catch (e) {
-    throw new Error(`No se pudo descargar el modelo (¿hay internet?). ${e?.message || ''}`.trim());
+    const m = String(e?.message || e);
+    throw new Error(`No se pudo cargar el modelo de voz: ${m}`.slice(0, 220));
   }
   onStatus?.('Escuchando…');
   const opts = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe', return_timestamps: ASR_MODELS[model].words ? 'word' : true };
