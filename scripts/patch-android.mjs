@@ -188,4 +188,16 @@ public class MainActivity extends BridgeActivity {
 `,
 );
 
+// APK grande (IA incluida): más memoria para Gradle y sin comprimir los modelos
+{
+  const gp = join(root, 'android/gradle.properties');
+  let g = readFileSync(gp, 'utf8').replace(/^org\.gradle\.jvmargs=.*$/m, '');
+  g += '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\n';
+  writeFileSync(gp, g);
+  const bp = join(root, 'android/app/build.gradle');
+  let b = readFileSync(bp, 'utf8');
+  if (!b.includes("noCompress 'onnx'")) b = b.replace(/android \{/, "android {\n    androidResources {\n        noCompress 'onnx', 'wasm'\n    }");
+  writeFileSync(bp, b);
+}
+
 console.log('Proyecto Android personalizado para LineCut');

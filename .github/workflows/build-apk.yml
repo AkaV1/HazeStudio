@@ -11,6 +11,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: none
+            file: LineCut-sin-IA.apk
+          - variant: light
+            file: LineCut-IA-liviana.apk
+          - variant: full
+            file: LineCut-IA-1GB.apk
+    env:
+      AI_VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +41,7 @@ jobs:
       - name: Compilar la web
         run: bash scripts/ci-run.sh "npm run build" npm run build
 
-      - name: Incluir las IA ligeras dentro de la app
+      - name: Incluir la IA de esta versión dentro de la app
         run: bash scripts/ci-run.sh "fetch-ai" node scripts/fetch-ai.mjs
 
       - name: Crear el proyecto Android
@@ -48,17 +60,33 @@ jobs:
         working-directory: android
         run: bash ../scripts/ci-run.sh "gradle assembleDebug" ./gradlew assembleDebug --no-daemon --stacktrace
 
+      - name: Renombrar APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "${{ matrix.file }}" && ls -la "${{ matrix.file }}"
+
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: LineCut-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: apk-${{ matrix.variant }}
+          path: ${{ matrix.file }}
+          compression-level: 0
 
-      - name: Publicar release con el APK
+  release:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'cancelled' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: apks
+          pattern: apk-*
+          merge-multiple: true
+
+      - name: Publicar release con los APK
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk LineCut.apk
-          gh release create "linecut-${{ github.run_number }}" LineCut.apk \
+          ls -la apks
+          gh release create "linecut-${{ github.run_number }}" apks/*.apk \
             --title "LineCut build ${{ github.run_number }}" \
-            --notes "APK de depuración de LineCut generado automáticamente."
+            --notes "Tres versiones: LineCut-sin-IA.apk (ligera), LineCut-IA-liviana.apk (voz + Qwen 0.5B incluidos) y LineCut-IA-1GB.apk (voz + Qwen 1.5B incluidos). Usan la misma app: instala solo una."

@@ -30,7 +30,8 @@ export function AssistantPanel() {
     // si la IA ya viene incluida en la app, queda activada sin descargar nada (se carga al usarla)
     markBundled(LLM_MODELS).then(async () => {
       const b = await bundled();
-      if (savedModel === null && b.lib && b.models.includes(LLM_MODELS.light.id)) setModel('light');
+      const pick = ['good', 'light'].find((k) => b.lib && b.models.includes(LLM_MODELS[k].id));
+      if (savedModel === null && pick) setModel(pick);
       bump((n) => n + 1);
     });
   }, []);

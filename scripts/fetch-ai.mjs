@@ -9,11 +9,18 @@ import { join } from 'node:path';
 
 const OUT = 'dist/ai';
 const LIB_VERSION = '3.5.2';
-const MAX_FILE = 300 * 1024 * 1024; // el modelo de lenguaje (≈750 MB) es demasiado pesado para llevarlo dentro del APK
-const PLAN = [
+const MAX_FILE = 1700 * 1024 * 1024; // el APK de GitHub puede pesar hasta 2 GB
+// Variantes: none = sin IA · light = voz + Qwen 0.5B (≈750 MB) · full = voz + Qwen 1.5B (≈1 GB o más)
+const VARIANT = process.env.AI_VARIANT || 'none';
+const WHISPER = [
   { repo: 'Xenova/whisper-tiny', onnx: ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx'] },
   { repo: 'onnx-community/whisper-base_timestamped', onnx: ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx'] },
 ];
+const PLAN = VARIANT === 'none' ? [] : [
+  ...WHISPER,
+  { repo: VARIANT === 'full' ? 'onnx-community/Qwen2.5-1.5B-Instruct' : 'onnx-community/Qwen2.5-0.5B-Instruct', onnx: ['model_q4.onnx'] },
+];
+console.log('Variante de IA:', VARIANT);
 
 const manifest = { lib: false, models: [] };
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
@@ -26,7 +33,7 @@ async function download(url, dest) {
 }
 
 // ---- librería (transformers.js + onnxruntime wasm) desde npm
-try {
+if (VARIANT !== 'none') try {
   const tmp = 'ai-tmp';
   mkdirSync(tmp, { recursive: true });
   execSync(`npm install --prefix ${tmp} @huggingface/transformers@${LIB_VERSION} --no-audit --no-fund --ignore-scripts`, { stdio: 'inherit' });
