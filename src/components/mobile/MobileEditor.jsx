@@ -12,7 +12,7 @@ import {
 } from 'react-icons/lu';
 import {
   store, useStore, getState, undo, redo, togglePlay, seek, pause, selectClip, splitAtPlayhead, deleteSelected,
-  duplicateClip, detachAudio, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
+  duplicateClip, addOverlay, detachAudio, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
 } from '../../store/store.js';
 import { engine } from '../../lib/engine.js';
 import { goHome } from '../../lib/projects.js';
@@ -498,6 +498,7 @@ const ROOT_TOOLS = [
   { icon: LuImport, label: 'Medios', sheet: { kind: 'assets', tab: 'media', title: 'Medios' } },
   { icon: LuMusic, label: 'Audio', sheet: { kind: 'assets', tab: 'audio', title: 'Audio' } },
   { icon: LuType, label: 'Texto', sheet: { kind: 'assets', tab: 'text', title: 'Texto' } },
+  { icon: LuLayers, label: 'Superponer', sheet: { kind: 'overlay', title: 'Superponer foto o video' } },
   { icon: LuSticker, label: 'Stickers', sheet: { kind: 'assets', tab: 'stickers', title: 'Stickers' } },
   { icon: LuSparkles, label: 'Efectos', sheet: { kind: 'assets', tab: 'effects', title: 'Filtros y efectos' } },
   { icon: LuWandSparkles, label: 'Biblioteca', sheet: { kind: 'assets', tab: 'fxlib', title: 'Biblioteca de efectos' } },
@@ -524,6 +525,7 @@ function clipTools(clip, open) {
         { icon: LuPalette, label: 'Color', run: ins('color', 'Ajustes de color') },
         { icon: LuCrop, label: 'Recortar', run: ins('crop', 'Recorte') },
         { icon: LuAudioLines, label: 'Separar audio', run: () => detachAudio() },
+        { icon: LuLayers, label: 'Superponer', run: () => open({ kind: 'overlay', title: 'Superponer foto o video' }) },
         { icon: LuRepeat2, label: 'Invertir', run: () => setClipReverse(clip.id, !clip.reverse) },
         dup,
         del,
@@ -537,6 +539,7 @@ function clipTools(clip, open) {
         fxs,
         { icon: LuPalette, label: 'Color', run: ins('color', 'Ajustes de color') },
         { icon: LuCrop, label: 'Recortar', run: ins('crop', 'Recorte') },
+        { icon: LuLayers, label: 'Superponer', run: () => open({ kind: 'overlay', title: 'Superponer foto o video' }) },
         dup,
         del,
       ];
@@ -559,6 +562,64 @@ function clipTools(clip, open) {
     default:
       return [del];
   }
+}
+
+/** Elegir una foto o video para ponerlo encima del video principal, en el punto donde está el cabezal. */
+function OverlayPicker({ onDone }) {
+  const media = useStore((s) => s.media);
+  const inputRef = useRef(null);
+  const items = Object.values(media).filter((m) => !m.library && m.kind !== 'audio');
+  const put = (id) => {
+    if (addOverlay(id)) onDone();
+  };
+  return (
+    <div className="h-full overflow-y-auto p-3">
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept="video/*,image/*"
+        className="hidden"
+        onChange={async (e) => {
+          const files = e.target.files;
+          const ids = await importFiles(files, { add: false });
+          e.target.value = '';
+          if (ids.length) {
+            ids.forEach((id, i) => {
+              if (i === 0) addOverlay(id);
+            });
+            onDone();
+          }
+        }}
+      />
+      <button
+        onClick={() => inputRef.current?.click()}
+        className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-[14px] font-semibold text-white active:brightness-90"
+      >
+        <LuImport size={18} /> Elegir de la galería
+      </button>
+      <p className="mb-2 text-[11.5px] leading-snug text-muted">
+        Se coloca encima del video donde está la línea blanca. Luego arrástrala en la vista previa para moverla y usa las
+        esquinas para cambiar su tamaño.
+      </p>
+      {items.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {items.map((m) => (
+            <button key={m.id} onClick={() => put(m.id)} className="relative aspect-square overflow-hidden rounded-lg bg-black active:scale-95">
+              {m.thumbs?.[0] ? (
+                <img src={m.thumbs[0]} alt="" className="h-full w-full object-cover" draggable={false} />
+              ) : (
+                <span className="flex h-full items-center justify-center text-muted">{m.kind === 'image' ? <LuImage /> : <LuFilm />}</span>
+              )}
+              {m.kind === 'video' && (
+                <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[10px]">{Math.round(m.duration)}s</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function BottomBar({ onOpenSheet }) {
@@ -605,7 +666,9 @@ function Sheet({ sheet, onClose }) {
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        {sheet.kind === 'assets' ? (
+        {sheet.kind === 'overlay' ? (
+          <OverlayPicker onDone={onClose} />
+        ) : sheet.kind === 'assets' ? (
           <AssetsPanel />
         ) : (
           <Inspector hideTabs forceTab={sheet.tab} key={`${hasClip}:${sheet.tab}`} />

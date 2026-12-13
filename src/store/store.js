@@ -393,6 +393,36 @@ export function addAsset(payload, { time = null, trackId = null } = {}) {
   if (clip) return insertClip(clip, trackId);
 }
 
+/** Superpone un medio (imagen o video) en el cabezal, en una capa por encima de la pista principal. */
+export function addOverlay(mediaId) {
+  const s = store.getState();
+  const m = s.media[mediaId];
+  if (!m || m.kind === 'audio') return null;
+  const clip = makeMediaClip(m, s.currentTime);
+  clip.transform = { ...clip.transform, scale: 60 }; // más pequeño que el fondo para que se note
+  let placed = null;
+  mutate((d) => {
+    const vids = d.tracks.map((t, i) => (t.kind === 'video' ? i : -1)).filter((i) => i >= 0);
+    const main = vids[vids.length - 1];
+    // reutiliza una capa superior libre; si no hay, crea una nueva encima de todas
+    for (const i of vids) {
+      if (i === main || d.tracks[i].locked) continue;
+      const st = resolveStart(d.tracks[i], clip.id, clip.start, clip.duration);
+      if (st !== null && Math.abs(st - clip.start) < 1e-6) {
+        placed = clip.id;
+        return { tracks: d.tracks.map((t, j) => (j === i ? { ...t, clips: [...t.clips, clip] } : t)) };
+      }
+    }
+    const nt = newTrack('video', `Capa ${vids.length + 1}`);
+    nt.clips = [clip];
+    placed = clip.id;
+    const first = vids.length ? vids[0] : d.tracks.length;
+    return { tracks: [...d.tracks.slice(0, first), nt, ...d.tracks.slice(first)] };
+  });
+  if (placed) store.setState({ selectedId: placed });
+  return placed;
+}
+
 /** Duplica un clip justo después del original. */
 export function duplicateClip(id) {
   const f = findClip(store.getState().tracks, id);
