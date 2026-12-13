@@ -87,6 +87,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -la apks
+          gh release view "linecut-${{ github.run_number }}" >/dev/null 2>&1 && \
+            gh release upload "linecut-${{ github.run_number }}" apks/*.apk --clobber || \
           gh release create "linecut-${{ github.run_number }}" apks/*.apk \
             --title "LineCut build ${{ github.run_number }}" \
             --notes "Tres versiones: LineCut-sin-IA.apk (ligera), LineCut-IA-liviana.apk (voz + Qwen 0.5B incluidos) y LineCut-IA-1GB.apk (voz + Qwen 1.5B incluidos). Usan la misma app: instala solo una."
