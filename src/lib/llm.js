@@ -2,7 +2,7 @@
 import { loadLib, prepareModel } from './asr.js';
 
 export const LLM_MODELS = {
-  light: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Ligero · Qwen2.5 0.5B (≈350 MB)' },
+  light: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Ligero · Qwen2.5 0.5B (≈750 MB)' },
   good: { id: 'onnx-community/Qwen2.5-1.5B-Instruct', label: 'Mejor · Qwen2.5 1.5B (≈1 GB)' },
 };
 

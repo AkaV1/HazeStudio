@@ -9,11 +9,10 @@ import { join } from 'node:path';
 
 const OUT = 'dist/ai';
 const LIB_VERSION = '3.5.2';
-const MAX_FILE = 760 * 1024 * 1024; // no meter archivos de más de ~760 MB
+const MAX_FILE = 300 * 1024 * 1024; // el modelo de lenguaje (≈750 MB) es demasiado pesado para llevarlo dentro del APK
 const PLAN = [
   { repo: 'Xenova/whisper-tiny', onnx: ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx'] },
   { repo: 'onnx-community/whisper-base_timestamped', onnx: ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx'] },
-  { repo: 'onnx-community/Qwen2.5-0.5B-Instruct', onnx: ['model_q4.onnx'] },
 ];
 
 const manifest = { lib: false, models: [] };
