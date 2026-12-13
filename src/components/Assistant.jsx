@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LuSend, LuSparkles, LuLoader, LuBrain } from 'react-icons/lu';
 import { runPrompt } from '../lib/assistant.js';
-import { LLM_MODELS, loadLlm, llmLoaded } from '../lib/llm.js';
+import { LLM_MODELS, loadLlm, llmLoaded, applyBundledLlm } from '../lib/llm.js';
 import { bundled, markBundled } from '../lib/asr.js';
 
 const CHIPS = [
@@ -28,8 +28,8 @@ export function AssistantPanel() {
 
   useEffect(() => {
     // si la IA ya viene incluida en la app, queda activada sin descargar nada (se carga al usarla)
-    markBundled(LLM_MODELS).then(async () => {
-      const b = await bundled();
+    bundled().then((b) => {
+      applyBundledLlm(b);
       const pick = ['good', 'light'].find((k) => b.lib && b.models.includes(LLM_MODELS[k].id));
       if (savedModel === null && pick) setModel(pick);
       bump((n) => n + 1);

@@ -8,6 +8,14 @@ export const LLM_MODELS = {
 
 const pipes = new Map();
 
+/** Si la app trae un modelo de lenguaje incluido, lo usa como el de su categoría. */
+export function applyBundledLlm(b) {
+  if (b?.lib && b.llm && LLM_MODELS[b.llmKey]) {
+    LLM_MODELS[b.llmKey].id = b.llm;
+    LLM_MODELS[b.llmKey].label = `${b.llmKey === 'good' ? 'Mejor' : 'Ligero'} · ${b.llm.split('/')[1]} · incluido`;
+  }
+}
+
 export const llmLoaded = (k) => pipes.has(k);
 
 export async function loadLlm(key, onStatus) {
