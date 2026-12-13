@@ -33,7 +33,7 @@ write(
   'values/ic_launcher_background.xml',
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#A31021</color>
+    <color name="ic_launcher_background">#010101</color>
 </resources>
 `,
 );
@@ -44,12 +44,12 @@ for (const d of readdirSync(res).filter((n) => n.startsWith('drawable'))) {
   if (existsSync(p)) rmSync(p);
 }
 mkdirSync(join(res, 'drawable-nodpi'), { recursive: true });
-cpSync(join(root, 'public/logo.png'), join(res, 'drawable-nodpi/splash_logo.png'));
+cpSync(join(root, 'public/icon.png'), join(res, 'drawable-nodpi/splash_logo.png'));
 write(
   'drawable/splash.xml',
   `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white"/>
+    <item android:drawable="@android:color/black"/>
     <item android:width="200dp" android:height="200dp" android:gravity="center">
         <bitmap android:src="@drawable/splash_logo" android:gravity="fill"/>
     </item>

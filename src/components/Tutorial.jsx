@@ -22,7 +22,7 @@ const markSeen = () => {
 
 // ---------------------------------------------------------------- ilustraciones
 const Frame = ({ children, className = '' }) => (
-  <div className={`relative mx-auto h-[170px] w-full max-w-[300px] overflow-hidden rounded-xl border border-line bg-[#16161a] p-3 ${className}`}>
+  <div className={`relative mx-auto h-[170px] w-full max-w-[300px] overflow-hidden rounded-xl border border-line bg-hdr p-3 ${className}`}>
     {children}
   </div>
 );
@@ -48,7 +48,7 @@ const Finger = ({ className = '' }) => (
 
 const ArtWelcome = () => (
   <div className="flex h-[170px] flex-col items-center justify-center gap-3">
-    <img src="logo.png" alt="" className="h-24 w-24 rounded-3xl shadow-[0_0_40px_rgba(242,50,63,0.45)]" draggable={false} />
+    <img src="logo.png" alt="" className="h-24 w-24 rounded-3xl shadow-[0_0_40px_color-mix(in srgb,var(--color-accent) 45%,transparent)]" draggable={false} />
     <div className="text-[22px] font-bold tracking-tight">
       Line<span className="text-brand">Cut</span>
     </div>
@@ -148,7 +148,7 @@ const ArtKeyframes = () => (
     <div className="relative h-full">
       <div className="absolute left-2 top-1 flex h-14 w-14 items-center justify-center rounded-md bg-[#5a2530] text-[9px] text-white">100%</div>
       <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded bg-[#5a2530] text-[8px] text-white">50%</div>
-      <svg className="absolute left-16 top-6" width="150" height="30"><path d="M2 20 C 50 20, 80 5, 140 12" stroke="#f2323f" strokeWidth="2" fill="none" strokeDasharray="4 4" /></svg>
+      <svg className="absolute left-16 top-6" width="150" height="30"><path d="M2 20 C 50 20, 80 5, 140 12" stroke="var(--color-accent)" strokeWidth="2" fill="none" strokeDasharray="4 4" /></svg>
       <div className="absolute bottom-5 left-2 right-2 h-[26px] rounded-md border border-[#a03d4d] bg-[#5a2530]" />
       <LuDiamond size={15} className="absolute bottom-[34px] left-7 fill-[#ffc933] text-[#ffc933]" />
       <LuDiamond size={15} className="absolute bottom-[34px] right-12 fill-[#ffc933] text-[#ffc933]" />

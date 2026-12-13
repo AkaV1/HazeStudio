@@ -1,3 +1,4 @@
+import { ThemeButton } from './ThemeButton.jsx';
 import { LuUndo2, LuRedo2, LuDownload, LuChevronDown, LuChevronLeft } from 'react-icons/lu';
 import { goHome } from '../lib/projects.js';
 import { useStore, undo, redo, setProject } from '../store/store.js';
@@ -14,7 +15,7 @@ export default function Header() {
   const saveState = useStore((s) => s.saveState);
 
   return (
-    <header className="safe-top safe-x shrink-0 border-b border-line bg-[#16161a]">
+    <header className="safe-top safe-x shrink-0 border-b border-line bg-hdr">
       <div className="flex h-12 items-center gap-2 px-2 sm:px-3">
         <IconBtn icon={LuChevronLeft} title="Mis proyectos" onClick={goHome} className="h-8 w-8" />
         <div className="flex items-center gap-2">
@@ -41,6 +42,7 @@ export default function Header() {
 
         <div className="flex-1 max-sm:hidden" />
 
+        <ThemeButton className="h-8 w-8" size={18} />
         <span
           className={`hidden text-[11px] md:inline ${saveState === 'error' ? 'text-red-400' : 'text-muted'}`}
           title="Los cambios se guardan automáticamente"

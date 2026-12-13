@@ -1,3 +1,4 @@
+import { ThemeButton } from './ThemeButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { LuPlus, LuCircleHelp, LuEllipsisVertical, LuPencil, LuCopy, LuTrash2, LuFilm, LuFolderOpen } from 'react-icons/lu';
 import { toast } from '../store/store.js';
@@ -124,13 +125,14 @@ export default function Home() {
 
   return (
     <div className="flex h-full flex-col bg-app">
-      <header className="safe-top safe-x shrink-0 border-b border-line bg-[#16161a]">
+      <header className="safe-top safe-x shrink-0 border-b border-line bg-hdr">
         <div className="flex h-14 items-center gap-2.5 px-4">
           <img src="logo.png" alt="LineCut" className="h-9 w-9 rounded-lg" draggable={false} />
           <span className="text-[18px] font-bold tracking-tight">
             Line<span className="text-brand">Cut</span>
           </span>
           <div className="flex-1" />
+          <ThemeButton className="h-9 w-9" />
           <button
             onClick={() => setTour(true)}
             title="Tutorial"
@@ -142,7 +144,7 @@ export default function Home() {
           <button
             onClick={create}
             disabled={busy}
-            className="flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[13.5px] font-semibold text-white hover:brightness-110 active:brightness-95 disabled:opacity-60"
+            className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3.5 max-sm:hidden text-[13.5px] font-semibold text-white hover:brightness-110 active:brightness-95 disabled:opacity-60"
           >
             <LuPlus size={17} /> <span>Nuevo proyecto</span>
           </button>
@@ -154,7 +156,7 @@ export default function Home() {
           <button
             onClick={create}
             disabled={busy}
-            className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-gradient-to-br from-accent to-[#8d1420] p-4 text-left shadow-lg active:scale-[0.99] disabled:opacity-60 sm:hidden"
+            className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-gradient-to-br from-accent to-[color-mix(in_srgb,var(--color-accent)_55%,black)] p-4 text-left shadow-lg active:scale-[0.99] disabled:opacity-60 sm:hidden"
           >
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-black">
               <LuPlus size={30} />

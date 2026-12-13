@@ -3,6 +3,7 @@
 //  · línea de tiempo con el cabezal FIJO al centro (se desliza el video, no el cabezal)
 //  · barra de herramientas inferior con iconos grandes que cambia al seleccionar un clip
 //  · cada herramienta abre una hoja inferior con un ✓ para terminar
+import { ThemeButton } from '../ThemeButton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
@@ -56,6 +57,7 @@ function TopBar() {
             </MenuItem>
           ))}
         </Dropdown>
+        <ThemeButton className="h-8 w-8 bg-[#2a2a31]" size={16} round />
         <button
           onClick={openExportDialog}
           className="flex h-8 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-bold text-white active:brightness-90"

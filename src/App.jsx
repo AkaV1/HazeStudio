@@ -122,7 +122,7 @@ function BottomNav() {
     </button>
   );
   return (
-    <nav className="safe-bottom safe-x shrink-0 border-t border-line bg-[#16161a]">
+    <nav className="safe-bottom safe-x shrink-0 border-t border-line bg-hdr">
       <div className="flex overflow-x-auto">
         {ASSET_TABS.map((t) =>
           item(

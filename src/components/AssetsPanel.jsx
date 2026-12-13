@@ -173,7 +173,7 @@ function TextTab() {
       <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
         {TEXT_TEMPLATES.slice(1).map((t) => (
           <Card key={t.id} payload={{ kind: 'text', id: t.id }} onTap={() => addAsset({ kind: 'text', id: t.id })} title={t.label}>
-            <div className="flex h-16 items-center justify-center bg-[#15151a] px-1">
+            <div className="flex h-16 items-center justify-center bg-hdr px-1">
               <TextPreview tpl={t} />
             </div>
             <div className="px-1.5 py-1 text-[11px] text-[#c9c9d2]">{t.label}</div>
@@ -282,7 +282,7 @@ function TransitionsTab() {
             onTap={() => addAsset({ kind: 'transition', id: t.id, side })}
             className={current === t.id ? '!border-accent' : ''}
           >
-            <div className="flex aspect-[4/3] items-center justify-center bg-[#15151a]">
+            <div className="flex aspect-[4/3] items-center justify-center bg-hdr">
               <TransitionGlyph id={t.id} />
             </div>
             <div className="truncate px-1 py-1 text-center text-[11px] text-[#c9c9d2]">{t.label}</div>
@@ -398,7 +398,7 @@ export function AssetsPanel() {
 export function AssetTabsVertical() {
   const tab = useStore((s) => s.assetTab);
   return (
-    <nav className="flex w-[68px] shrink-0 flex-col gap-0.5 border-r border-line bg-[#18181d] py-1.5">
+    <nav className="flex w-[68px] shrink-0 flex-col gap-0.5 border-r border-line bg-hdr py-1.5">
       {ASSET_TABS.map((t) => (
         <button
           key={t.id}

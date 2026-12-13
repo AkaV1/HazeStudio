@@ -299,7 +299,7 @@ function Ruler({ contentW }) {
 
   return (
     <div
-      className="relative cursor-pointer overflow-hidden border-b border-line bg-[#1a1a1f]"
+      className="relative cursor-pointer overflow-hidden border-b border-line bg-hdr"
       style={{ width: contentW, height: RULER_H, touchAction: 'none' }}
       onPointerDown={scrub}
     >
@@ -369,7 +369,7 @@ function Toolbar() {
   const v2z = (v) => 6 * Math.pow(400 / 6, v / 100);
   const b = 'h-8 w-8 shrink-0';
   return (
-    <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-[#1a1a1f] px-1.5 py-1">
+    <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-hdr px-1.5 py-1">
       <IconBtn icon={LuMousePointer2} title="Selección (V)" active={tool === 'select'} onClick={() => setTool('select')} className={b} />
       <IconBtn icon={LuScissors} title="Cuchilla: toca un clip para cortar (B)" active={tool === 'cut'} onClick={() => setTool('cut')} className={b} />
       <IconBtn icon={LuSquareSplitHorizontal} title="Dividir en el cabezal (S)" onClick={splitAtPlayhead} className={b} />
@@ -440,7 +440,7 @@ export default function Timeline() {
               <div key={t.id} data-track-row={t.id} className="flex" style={{ height: ROW_H[t.kind] }}>
                 <TrackHeader track={t} />
                 <div
-                  className={`border-b border-line/50 ${t.kind === 'video' ? 'bg-[#1b1b21]' : 'bg-[#18181d]'}`}
+                  className={`border-b border-line/50 ${t.kind === 'video' ? 'bg-[#1b1b21]' : 'bg-hdr'}`}
                   style={{ width: contentW }}
                   onClick={emptyClick}
                 />
