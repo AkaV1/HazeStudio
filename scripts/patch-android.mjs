@@ -304,6 +304,11 @@ public class MainActivity extends BridgeActivity {
   writeFileSync(bp, b);
 }
 
+// MediaPipe necesita Android 7 (API 24) como mínimo
+{
+  const vp = join(root, 'android/variables.gradle');
+  if (existsSync(vp)) writeFileSync(vp, readFileSync(vp, 'utf8').replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24'));
+}
 // IA nativa: dependencia de MediaPipe, modelo dentro de assets/llm y permisos de GPU opcionales
 {
   const bp = join(root, 'android/app/build.gradle');
