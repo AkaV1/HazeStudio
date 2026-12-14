@@ -11,6 +11,7 @@ const CHIPS = [
   'Velocidad 2x',
   'Hazlo vertical',
   'Filtro blanco y negro',
+  'Diagnóstico',
 ];
 
 // la conversación se conserva al cerrar y abrir el panel

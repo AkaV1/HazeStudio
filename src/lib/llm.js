@@ -1,5 +1,5 @@
 // Modelo de lenguaje pequeño que corre en el propio dispositivo (transformers.js, de código abierto).
-import { loadLib, prepareModel } from './asr.js';
+import { loadLib, prepareModel, diag } from './asr.js';
 
 export const LLM_MODELS = {
   light: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Ligero · Qwen2.5 0.5B (≈750 MB)' },
@@ -43,7 +43,7 @@ export async function loadLlm(key, onStatus) {
       last = e;
     }
   }
-  throw new Error(`No se pudo cargar la IA: ${String(last?.message || last).slice(0, 160)}`);
+  throw new Error(`No se pudo cargar la IA (${diag.mode || '?'}${diag.lib ? ', ' + diag.lib : ''}${diag.wasm ? ', wasm: ' + diag.wasm : ''}): ${String(last?.message || last).slice(0, 220)}`);
 }
 
 /** Extrae el primer objeto JSON del texto (los modelos pequeños añaden palabras alrededor). */

@@ -7,7 +7,7 @@ import {
 } from '../store/store.js';
 import { LUTS, TRANSITIONS, RATIOS } from './presets.js';
 import { SUB_STYLES, wordsFromSegments } from './subtitles.js';
-import { clipAudio16k, transcribeClip, voicedMask } from './asr.js';
+import { clipAudio16k, transcribeClip, voicedMask, diag, bundled } from './asr.js';
 import { askLlm, parseJsonLoose } from './llm.js';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -44,6 +44,15 @@ function needClip(loose = false) {
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
 export const ACTIONS = {
+  say: { desc: 'responder con un texto', run: ({ text }) => String(text || '') },
+  diag: {
+    desc: 'diagnóstico de la IA',
+    run: async () => {
+      const b = await bundled();
+      const mem = navigator.deviceMemory ? `${navigator.deviceMemory} GB de RAM` : 'RAM desconocida';
+      return `Diagnóstico de la IA\n· Incluida en la app: ${b.lib ? 'sí' : 'no'} (${(b.models || []).join(', ') || 'sin modelos'})\n· Manifest: ${diag.manifest || '—'}\n· Librería: ${diag.mode || 'sin cargar'} ${diag.lib}\n· Motor wasm: ${diag.wasm || 'ok'}\n· WebGPU: ${navigator.gpu ? 'sí' : 'no'} · ${mem}`;
+    },
+  },
   split: { desc: 'cortar/dividir el clip en la posición actual', run: () => { splitAtPlayhead(); return 'Corté el clip en la posición actual'; } },
   delete: { desc: 'borrar el clip seleccionado', run: () => { needClip(); deleteSelected(); return 'Borré el clip seleccionado'; } },
   duplicate: { desc: 'duplicar el clip seleccionado', run: () => { duplicateClip(needClip().id); return 'Dupliqué el clip'; } },
@@ -205,6 +214,10 @@ function pickStyle(q) {
 export function parseRules(text) {
   const q = norm(text);
   const out = [];
+  if (/^(hola|buenas|hey|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(q)) return [{ name: 'say', args: { text: 'Hola 👋 Dime qué quieres hacer con tu video: «quita los silencios», «ponle subtítulos estilo MrBeast», «corta aquí», «velocidad 2x»…' } }];
+  if (/(que puedes|que sabes|ayuda|como funciona|comandos)/.test(q)) return [{ name: 'say', args: { text: 'Puedo: quitar silencios, generar subtítulos (MrBeast, Hormozi, cómic…), cortar, borrar, duplicar, deshacer, cambiar velocidad y volumen, silenciar, separar audio, poner filtros, transiciones y textos, y cambiar el formato (vertical, cuadrado, horizontal).' } }];
+  if (/^(gracias|ok|vale|listo|perfecto)\b/.test(q)) return [{ name: 'say', args: { text: 'De nada 🙂' } }];
+  if (/^diagnostico/.test(q)) return [{ name: 'diag', args: {} }];
   const has = (...ws) => ws.some((w) => q.includes(w));
   const speedM = q.match(/(\d+(?:[.,]\d+)?)\s*x\b/) || q.match(/(?:velocidad|a)\s*(\d+(?:[.,]\d+)?)/);
   if (has('silencio', 'pausas') && has('quita', 'quitar', 'elimina', 'corta', 'cortar', 'borra', 'remueve')) out.push({ name: 'remove_silences', args: {} });

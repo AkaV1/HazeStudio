@@ -28,33 +28,66 @@ export async function bundled() {
   if (local) return local;
   try {
     const r = await fetch(new URL('ai/manifest.json', document.baseURI));
+    diag.manifest = `HTTP ${r.status}`;
     local = r.ok ? await r.json() : { lib: false, models: [] };
-  } catch {
+  } catch (e) {
+    diag.manifest = `error: ${errText(e)}`;
     local = { lib: false, models: [] };
   }
   if (!Array.isArray(local.models)) local = { lib: false, models: [] };
   return local;
 }
 
+/** Lo que pasó al preparar la IA incluida (se muestra en el asistente para poder diagnosticar). */
+export const diag = { manifest: '', lib: '', wasm: '', mode: '' };
+
+const errText = (e) => String(e?.message || e).slice(0, 180);
+
+async function blobUrl(url, type) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status} en ${url.split('/').pop()}`);
+  return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type }));
+}
+
 export async function loadLib() {
   if (lib) return lib;
   const b = await bundled();
+  diag.manifest = b.lib ? `incluida (${b.models.length} modelos)` : 'no incluida';
   if (b.lib) {
-    try {
-      const base = new URL('ai/lib/', document.baseURI).href;
-      lib = await import(/* @vite-ignore */ base + 'transformers.min.js');
-      lib.env.backends.onnx.wasm.wasmPaths = base;
-      lib.env.localModelPath = new URL('ai/models/', document.baseURI).href;
-    } catch {
-      lib = null; // si falla lo incluido, se usa internet
+    const base = new URL('ai/lib/', document.baseURI).href;
+    // 1) importar directo; 2) por si el servidor de la app da mal el tipo de archivo, importar desde un blob
+    for (const how of ['directo', 'blob']) {
+      try {
+        const u = how === 'directo' ? base + 'transformers.min.js' : await blobUrl(base + 'transformers.min.js', 'text/javascript');
+        lib = await import(/* @vite-ignore */ u);
+        diag.mode = how;
+        break;
+      } catch (e) {
+        diag.lib += `${how}: ${errText(e)} · `;
+        lib = null;
+      }
+    }
+    if (lib) {
+      try {
+        lib.env.localModelPath = new URL('ai/models/', document.baseURI).href;
+        // el motor wasm también se carga desde blobs: no depende del tipo de archivo que sirva la app
+        const mjs = await blobUrl(base + 'ort-wasm-simd-threaded.jsep.mjs', 'text/javascript');
+        const wasm = await blobUrl(base + 'ort-wasm-simd-threaded.jsep.wasm', 'application/wasm');
+        lib.env.backends.onnx.wasm.wasmPaths = { mjs, wasm };
+        lib.env.backends.onnx.wasm.numThreads = 1;
+      } catch (e) {
+        diag.wasm = errText(e);
+        lib.env.backends.onnx.wasm.wasmPaths = base; // intento clásico
+      }
     }
   }
   if (!lib) {
+    diag.mode = 'internet';
     const url = LIB_URL; // variable: el empaquetador no intenta resolver la dirección
     try {
       lib = await import(/* @vite-ignore */ url);
     } catch (e) {
-      throw new Error(`No se pudo descargar la librería de voz (revisa internet): ${e?.message || e}`.slice(0, 200));
+      throw new Error(`No se pudo iniciar la IA${b.lib ? ' incluida (' + diag.lib + ')' : ''} ni descargarla (revisa internet): ${errText(e)}`.slice(0, 400));
     }
   }
   lib.env.useBrowserCache = true;
