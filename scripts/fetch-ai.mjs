@@ -20,8 +20,9 @@ const MB = 1048576;
 const LLM = {
   light: [{ repo: 'onnx-community/Qwen2.5-0.5B-Instruct', max: 900 * MB }],
   full: [
-    { repo: 'onnx-community/SmolLM2-1.7B-Instruct', max: 1400 * MB },
-    { repo: 'onnx-community/Qwen2.5-1.5B-Instruct', max: 1850 * MB },
+    // Qwen3 0.6B rinde parecido a Qwen2.5 1.5B pero pesa mucho menos (el de 1.7 GB fallaba hasta en un S23)
+    { repo: 'onnx-community/Qwen3-0.6B-ONNX', max: 1100 * MB },
+    { repo: 'onnx-community/Qwen2.5-0.5B-Instruct', max: 900 * MB },
   ],
 }[VARIANT] || [];
 const PLAN = VARIANT === 'none' ? [] : [...WHISPER];
@@ -72,7 +73,7 @@ async function fetchModel(m, maxFile) {
       if (f.path.includes('/')) return false;
       return /\.(json|txt)$/.test(f.path) && f.size < 8 * 1024 * 1024;
     });
-    for (const o of m.onnx) if (!want.some((f) => f.path === `onnx/${o}`)) throw new Error(`falta onnx/${o}`);
+    for (const o of m.onnx) if (!want.some((f) => f.path === `onnx/${o}`)) throw new Error(`falta onnx/${o}; hay: ${files.filter((f) => f.path.startsWith('onnx/')).map((f) => `${f.path.slice(5)} ${mb(f.size)}`).join(', ')}`);
     for (const f of want) if (f.size > maxFile) throw new Error(`${f.path} pesa ${mb(f.size)} (máximo ${mb(maxFile)})`);
     for (const f of want) {
       await download(`https://huggingface.co/${m.repo}/resolve/main/${f.path}`, join(dir, f.path));

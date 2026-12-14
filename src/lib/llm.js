@@ -3,7 +3,7 @@ import { loadLib, prepareModel } from './asr.js';
 
 export const LLM_MODELS = {
   light: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Ligero · Qwen2.5 0.5B (≈750 MB)' },
-  good: { id: 'onnx-community/Qwen2.5-1.5B-Instruct', label: 'Mejor · Qwen2.5 1.5B (≈1.2 GB)' },
+  good: { id: 'onnx-community/Qwen3-0.6B-ONNX', label: 'Mejor · Qwen3 0.6B (≈0.9 GB)' },
 };
 
 const pipes = new Map();
@@ -67,10 +67,13 @@ export function parseJsonLoose(text) {
 export async function askLlm(key, system, user, onStatus) {
   const pipe = await loadLlm(key, onStatus);
   onStatus?.('Pensando…');
+  // Qwen3 «piensa» antes de responder; «/no_think» lo apaga para que conteste directo y rápido
+  const q3 = /qwen3/i.test(LLM_MODELS[key].id);
   const out = await pipe(
-    [{ role: 'system', content: system }, { role: 'user', content: user }],
+    [{ role: 'system', content: system }, { role: 'user', content: q3 ? `${user} /no_think` : user }],
     { max_new_tokens: 180, do_sample: false, return_full_text: false },
   );
   const g = out?.[0]?.generated_text;
-  return typeof g === 'string' ? g : g?.at?.(-1)?.content ?? '';
+  const txt = typeof g === 'string' ? g : g?.at?.(-1)?.content ?? '';
+  return txt.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
