@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LuSend, LuSparkles, LuLoader, LuBrain } from 'react-icons/lu';
 import { runPrompt } from '../lib/assistant.js';
-import { LLM_MODELS, loadLlm, llmLoaded, applyBundledLlm } from '../lib/llm.js';
+import { LLM_MODELS, loadLlm, llmLoaded, applyBundledLlm, nativeStatus, nativeLoad } from '../lib/llm.js';
 import { bundled, markBundled } from '../lib/asr.js';
 
 const CHIPS = [
@@ -15,7 +15,7 @@ const CHIPS = [
 ];
 
 // la conversación se conserva al cerrar y abrir el panel
-let history = [{ who: 'ai', text: 'Hola, soy tu asistente de edición. Dime qué quieres hacer, por ejemplo «quita los silencios» o «ponle subtítulos estilo MrBeast».' }];
+let history = [{ who: 'ai', text: 'Hola, soy Haze, tu asistente de edición. Puedes charlar conmigo o pedirme cosas como «quita los silencios» o «ponle subtítulos estilo MrBeast».' }];
 let savedModel = (() => { try { return localStorage.getItem('hz_llm'); } catch { return null; } })(); // null = nunca elegido
 
 export function AssistantPanel() {
@@ -25,7 +25,24 @@ export function AssistantPanel() {
   const [model, setModel] = useState(savedModel ?? ''); // '' = solo comandos
   const [, bump] = useState(0);
   const [loadingLlm, setLoadingLlm] = useState('');
+  const [native, setNative] = useState(false);
   const endRef = useRef(null);
+
+  useEffect(() => {
+    // IA nativa incluida en el APK: se prepara en segundo plano para que la primera respuesta no tarde
+    nativeStatus().then(async (st) => {
+      if (!st.available) return;
+      setNative(true);
+      try {
+        setLoadingLlm('Preparando la IA…');
+        await nativeLoad();
+      } catch (e) {
+        push({ who: 'ai', text: `⚠ ${e.message}` });
+      } finally {
+        setLoadingLlm('');
+      }
+    });
+  }, []);
 
   useEffect(() => {
     // si la IA ya viene incluida en la app, queda activada sin descargar nada (se carga al usarla)
@@ -78,6 +95,9 @@ export function AssistantPanel() {
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-line/70 px-3 py-2">
         <LuBrain size={16} className="shrink-0 text-accent" />
+        {native ? (
+          <span className="flex-1 text-[12.5px] text-[#d7d7df]">IA incluida en la app · puedes conversar con ella</span>
+        ) : (
         <select
           value={model}
           onChange={(e) => pickModel(e.target.value)}
@@ -87,6 +107,7 @@ export function AssistantPanel() {
           <option value="">Solo comandos (sin descargar nada)</option>
           {Object.entries(LLM_MODELS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
         </select>
+        )}
       </div>
       {loadingLlm && (
         <div className="flex items-center gap-2 px-3 py-1.5 text-[12px] text-accent"><LuLoader className="animate-spin" size={14} /> {loadingLlm}</div>
@@ -117,7 +138,7 @@ export function AssistantPanel() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder="Pídeme algo…"
+          placeholder="Habla conmigo o pídeme algo…"
           className="h-9 min-w-0 flex-1 rounded-full border border-line bg-app px-3 text-[14px] outline-none focus:border-accent"
         />
         <button onClick={() => send()} disabled={!!busy || !text.trim()} aria-label="Enviar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-black disabled:opacity-40">

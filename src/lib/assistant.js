@@ -8,7 +8,7 @@ import {
 import { LUTS, TRANSITIONS, RATIOS } from './presets.js';
 import { SUB_STYLES, wordsFromSegments } from './subtitles.js';
 import { clipAudio16k, transcribeClip, voicedMask, diag, bundled } from './asr.js';
-import { askLlm, parseJsonLoose } from './llm.js';
+import { chat, nativeStatus } from './llm.js';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -262,15 +262,20 @@ export function parseRules(text) {
   return out.length ? out : null;
 }
 
-const SYSTEM = (state) => `Eres el asistente de un editor de video. Respondes SOLO con JSON: {"say":"respuesta breve en español","actions":[{"name":"...","args":{...}}]}.
-Acciones disponibles:
-${Object.entries(ACTIONS).map(([k, a]) => `- ${k}: ${a.desc}`).join('\n')}
-Si la persona solo pregunta algo, usa "actions":[] y responde en "say".
-Estado: ${state}
+const SYSTEM = (state) => `Eres Haze, la asistente de un editor de video en el celular. Hablas en español, con tono amable y breve (máximo 4 frases). Puedes conversar de cualquier tema, explicar cosas y dar ideas de edición.
+Si la persona pide hacer algo en el editor, hazlo añadiendo al FINAL una línea que empiece con @@ y un arreglo JSON de acciones. Acciones: split, delete, duplicate, undo, redo, speed{value}, volume{value 0-200}, mute, filter{id}, transition{id}, add_text{text}, ratio{value 9:16|1:1|16:9}, detach_audio, marker, remove_silences, subtitles{style,lang}, subtitle_style{style}, remove_subtitles. Estilos de subtítulos: ${SUB_STYLES.map((x) => x.id).join(', ')}.
+Si no hay nada que hacer, no pongas @@.
+Estado del editor: ${state}
 Ejemplos:
-Usuario: "ponlo en cámara lenta" -> {"say":"Listo, a media velocidad.","actions":[{"name":"speed","args":{"value":0.5}}]}
-Usuario: "hazlo vertical para tiktok" -> {"say":"Formato vertical.","actions":[{"name":"ratio","args":{"value":"9:16"}}]}
-Usuario: "subtítulos estilo mrbeast" -> {"say":"Generando subtítulos.","actions":[{"name":"subtitles","args":{"style":"beast","lang":"spanish"}}]}`;
+Persona: ponlo en cámara lenta
+Haze: Listo, a media velocidad. @@[{"name":"speed","args":{"value":0.5}}]
+Persona: hazlo vertical para tiktok
+Haze: Formato vertical. @@[{"name":"ratio","args":{"value":"9:16"}}]
+Persona: cuéntame un chiste
+Haze: ¿Por qué el editor llevó una escalera? Para llegar a la línea de tiempo más alta. 😄`;
+
+// memoria corta de la conversación (para que pueda hablarse de seguido)
+const convo = [];
 
 function stateSummary() {
   const s = store.getState();
@@ -285,15 +290,29 @@ function stateSummary() {
 export async function runPrompt(text, { llmKey = null, ui } = {}) {
   let plan = parseRules(text);
   let say = '';
-  if (!plan && llmKey) {
-    const raw = await askLlm(llmKey, SYSTEM(stateSummary()), text, (m) => ui?.status(m));
-    const j = parseJsonLoose(raw);
-    if (!j) return raw.trim().slice(0, 300) || 'No te entendí, ¿puedes decirlo de otra forma?';
-    say = j.say || '';
-    plan = (j.actions || []).filter((a) => ACTIONS[a?.name]);
-  }
   if (!plan) {
-    return 'No entendí esa orden. Prueba con: «quita los silencios», «ponle subtítulos estilo MrBeast», «corta aquí», «velocidad 2x», «hazlo vertical». Con la IA activada entiendo frases más libres.';
+    const native = (await nativeStatus()).available;
+    if (!native && !llmKey) {
+      return 'Para charlar y entender frases libres necesito la IA: usa la versión del APK con IA incluida, o elige un modelo arriba. Mientras tanto entiendo órdenes como: «quita los silencios», «ponle subtítulos estilo MrBeast», «corta aquí», «velocidad 2x», «hazlo vertical».';
+    }
+    const msgs = [{ role: 'system', content: SYSTEM(stateSummary()) }];
+    for (const m of convo.slice(-6)) msgs.push(m);
+    msgs.push({ role: 'user', content: text });
+    const raw = await chat(msgs, { key: llmKey, onStatus: (m) => ui?.status(m) });
+    const m = raw.match(/@@\s*(\[[\s\S]*\])/);
+    say = (m ? raw.slice(0, m.index) : raw).trim();
+    let acts = [];
+    if (m) {
+      try {
+        acts = JSON.parse(m[1]).filter((a) => ACTIONS[a?.name]);
+      } catch {
+        acts = [];
+      }
+    }
+    convo.push({ role: 'user', content: text }, { role: 'assistant', content: say || '(hecho)' });
+    plan = acts;
+  } else {
+    convo.push({ role: 'user', content: text });
   }
   const results = [];
   for (const a of plan) {
@@ -303,7 +322,9 @@ export async function runPrompt(text, { llmKey = null, ui } = {}) {
       results.push(`⚠ ${e.message || e}`);
     }
   }
-  if (!plan.length) return say || 'Entendido.';
-  return results.join('\n');
+  if (say) results.unshift(say);
+  if (!results.length) return 'Entendido.';
+  const out = results.join('\n');
+  if (!say) convo.push({ role: 'assistant', content: out });
+  return out;
 }
-

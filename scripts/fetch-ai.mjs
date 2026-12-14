@@ -17,14 +17,15 @@ const WHISPER = [
 ];
 // Modelos de lenguaje candidatos por variante (el primero que exista y no pase del tamaño máximo)
 const MB = 1048576;
-const LLM = {
-  light: [{ repo: 'onnx-community/Qwen2.5-0.5B-Instruct', max: 900 * MB }],
+// El modelo de lenguaje va como modelo NATIVO (MediaPipe .task), no como wasm: en el navegador no cabía en memoria.
+const NATIVE = {
+  light: [{ repo: 'litert-community/Qwen2.5-0.5B-Instruct', max: 900 * MB }],
   full: [
-    // Qwen3 0.6B rinde parecido a Qwen2.5 1.5B pero pesa mucho menos (el de 1.7 GB fallaba hasta en un S23)
-    { repo: 'onnx-community/Qwen3-0.6B-ONNX', max: 1100 * MB },
-    { repo: 'onnx-community/Qwen2.5-0.5B-Instruct', max: 900 * MB },
+    { repo: 'litert-community/Qwen2.5-1.5B-Instruct', max: 1850 * MB },
+    { repo: 'litert-community/Qwen2.5-0.5B-Instruct', max: 900 * MB },
   ],
 }[VARIANT] || [];
+const LLM = [];
 const PLAN = VARIANT === 'none' ? [] : [...WHISPER];
 console.log('Variante de IA:', VARIANT);
 
@@ -92,6 +93,28 @@ if (manifest.lib) {
   for (const m of PLAN) await fetchModel(m, 300 * MB);
   for (const c of LLM) {
     if (await fetchModel({ repo: c.repo, onnx: ['model_q4.onnx'] }, c.max)) { manifest.llm = c.repo; break; }
+  }
+}
+
+// ---- modelo nativo (.task) para el plugin de Android
+rmSync('native-llm', { recursive: true, force: true });
+for (const c of NATIVE) {
+  try {
+    const r = await fetch(`https://huggingface.co/api/models/${c.repo}/tree/main?recursive=1`);
+    if (!r.ok) throw new Error(`lista HTTP ${r.status}`);
+    const files = (await r.json()).filter((f) => f.type === 'file' && f.path.endsWith('.task'));
+    console.log(`  ${c.repo}: ${files.map((f) => `${f.path} ${mb(f.size)}`).join(' | ') || 'sin .task'}`);
+    // preferir cuantizado 8 bits con contexto 1280 (el que usa el plugin); si no, el más pequeño que quepa
+    const ok = files.filter((f) => f.size <= c.max);
+    const pick = ok.find((f) => /q8/i.test(f.path) && /ekv1280/i.test(f.path)) || ok.sort((a, b) => a.size - b.size)[0];
+    if (!pick) throw new Error('ningún .task cabe');
+    await download(`https://huggingface.co/${c.repo}/resolve/main/${pick.path}`, join('native-llm', 'model.task'));
+    console.log(`  nativo: ${c.repo}/${pick.path} ${mb(statSync(join('native-llm', 'model.task')).size)}`);
+    manifest.native = { repo: c.repo, file: pick.path };
+    break;
+  } catch (e) {
+    console.log(`modelo nativo omitido ${c.repo}: ${e.message}`);
+    rmSync('native-llm', { recursive: true, force: true });
   }
 }
 

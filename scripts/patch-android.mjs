@@ -1,6 +1,6 @@
 // Personaliza el proyecto Android que genera `npx cap add android`:
 // iconos de LineCut, pantalla de inicio, barras oscuras y modo de ventana.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -171,6 +171,109 @@ public class GalleryPlugin extends Plugin {
 }
 `,
 );
+
+// --- plugin nativo «HazeLlm»: IA generativa del asistente con MediaPipe (corre en el teléfono, rápida y sin límites de memoria del navegador)
+writeFileSync(
+  join(javaDir, 'HazeLlmPlugin.java'),
+  `package ${appId};
+
+import android.content.res.AssetFileDescriptor;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.mediapipe.tasks.genai.llminference.LlmInference;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@CapacitorPlugin(name = "HazeLlm")
+public class HazeLlmPlugin extends Plugin {
+    private LlmInference llm;
+    private final ExecutorService ex = Executors.newSingleThreadExecutor();
+
+    private String assetName() {
+        try {
+            String[] l = getContext().getAssets().list("llm");
+            if (l != null) for (String n : l) if (n.endsWith(".task")) return n;
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        JSObject r = new JSObject();
+        String n = assetName();
+        r.put("available", n != null);
+        r.put("model", n == null ? "" : n);
+        r.put("loaded", llm != null);
+        call.resolve(r);
+    }
+
+    private synchronized void ensure() throws Exception {
+        if (llm != null) return;
+        String name = assetName();
+        if (name == null) throw new Exception("Esta versión no trae modelo de IA");
+        File f = new File(getContext().getFilesDir(), "haze-llm.task");
+        long want = -1;
+        try {
+            AssetFileDescriptor fd = getContext().getAssets().openFd("llm/" + name);
+            want = fd.getLength();
+            fd.close();
+        } catch (Exception ignored) {}
+        if (!f.exists() || (want > 0 && f.length() != want)) {
+            File tmp = new File(getContext().getFilesDir(), "haze-llm.tmp");
+            try (InputStream in = getContext().getAssets().open("llm/" + name);
+                 OutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[1 << 20];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            }
+            if (f.exists()) f.delete();
+            if (!tmp.renameTo(f)) throw new Exception("No pude guardar el modelo");
+        }
+        LlmInference.LlmInferenceOptions opts = LlmInference.LlmInferenceOptions.builder()
+            .setModelPath(f.getAbsolutePath())
+            .setMaxTokens(1280)
+            .build();
+        llm = LlmInference.createFromOptions(getContext(), opts);
+    }
+
+    @PluginMethod
+    public void load(PluginCall call) {
+        ex.execute(() -> {
+            try {
+                ensure();
+                call.resolve();
+            } catch (Throwable t) {
+                call.reject(String.valueOf(t));
+            }
+        });
+    }
+
+    @PluginMethod
+    public void generate(PluginCall call) {
+        final String prompt = call.getString("prompt", "");
+        ex.execute(() -> {
+            try {
+                ensure();
+                String out = llm.generateResponse(prompt);
+                JSObject r = new JSObject();
+                r.put("text", out == null ? "" : out);
+                call.resolve(r);
+            } catch (Throwable t) {
+                call.reject(String.valueOf(t));
+            }
+        });
+    }
+}
+`,
+);
+
 writeFileSync(
   join(javaDir, 'MainActivity.java'),
   `package ${appId};
@@ -182,6 +285,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(GalleryPlugin.class);
+        registerPlugin(HazeLlmPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
@@ -198,6 +302,25 @@ public class MainActivity extends BridgeActivity {
   let b = readFileSync(bp, 'utf8');
   if (!b.includes("noCompress 'onnx'")) b = b.replace(/android \{/, "android {\n    androidResources {\n        noCompress 'onnx', 'wasm'\n    }");
   writeFileSync(bp, b);
+}
+
+// IA nativa: dependencia de MediaPipe, modelo dentro de assets/llm y permisos de GPU opcionales
+{
+  const bp = join(root, 'android/app/build.gradle');
+  let b = readFileSync(bp, 'utf8');
+  if (!b.includes('tasks-genai')) b = b.replace(/dependencies \{/, "dependencies {\n    implementation 'com.google.mediapipe:tasks-genai:0.10.21'");
+  b = b.replace("noCompress 'onnx', 'wasm'", "noCompress 'onnx', 'wasm', 'task'");
+  writeFileSync(bp, b);
+  const mp = join(root, 'android/app/src/main/AndroidManifest.xml');
+  let m = readFileSync(mp, 'utf8');
+  if (!m.includes('libOpenCL')) m = m.replace('</application>', '    <uses-native-library android:name="libOpenCL.so" android:required="false"/>\n        <uses-native-library android:name="libvndksupport.so" android:required="false"/>\n    </application>');
+  writeFileSync(mp, m);
+  const nd = join(root, 'native-llm');
+  if (existsSync(nd)) {
+    const ad = join(root, 'android/app/src/main/assets/llm');
+    mkdirSync(ad, { recursive: true });
+    for (const f of readdirSync(nd)) if (f.endsWith('.task')) copyFileSync(join(nd, f), join(ad, f));
+  }
 }
 
 console.log('Proyecto Android personalizado para LineCut');
