@@ -80,6 +80,88 @@ function hexWithAlpha(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+const lum = (hex) => {
+  const h = (hex || '#000000').replace('#', '');
+  return (0.299 * (parseInt(h.slice(0, 2), 16) || 0) + 0.587 * (parseInt(h.slice(2, 4), 16) || 0) + 0.114 * (parseInt(h.slice(4, 6), 16) || 0)) / 255;
+};
+
+/** Subtítulos con palabra resaltada: dibuja cada palabra por separado y marca la que se está diciendo. */
+function drawWords(ctx, clip, k, L, local) {
+  const st = clip.style;
+  const hl = st.hl;
+  const words = clip.words;
+  const toks = L.lines.map((l) => l.split(' ').filter(Boolean));
+  if (toks.reduce((a, t) => a + t.length, 0) !== words.length) return false;
+  let act = -1;
+  for (let i = 0; i < words.length; i++) if (words[i].s <= local) act = i;
+  const size = st.size * k;
+  const sp = ctx.measureText(' ').width;
+  const hasStroke = st.strokeWidth > 0;
+  ctx.textAlign = 'left';
+  let idx = 0;
+  toks.forEach((ln, li) => {
+    const y = -L.textH / 2 + L.lh * (li + 0.5);
+    const ws = ln.map((t) => ctx.measureText(t).width);
+    const total = ws.reduce((a, b) => a + b, 0) + sp * Math.max(0, ln.length - 1);
+    let x = st.align === 'left' ? -L.textW / 2 : st.align === 'right' ? L.textW / 2 - total : -total / 2;
+    ln.forEach((t, j) => {
+      const on = idx === act;
+      const w = ws[j];
+      const mode = hl.mode;
+      ctx.save();
+      ctx.globalAlpha *= !on && hl.dim ? 0.5 : 1;
+      let color = st.color;
+      if (on) {
+        const p = Math.min(1, Math.max(0, (local - words[idx].s) / 0.12));
+        if (mode === 'pop') {
+          const sc = 1 + 0.2 * easeOut(p);
+          ctx.translate(x + w / 2, y);
+          ctx.scale(sc, sc);
+          ctx.translate(-(x + w / 2), -y);
+        }
+        if (mode === 'pill') {
+          const padX = size * 0.14;
+          const h = size * 1.05;
+          ctx.fillStyle = hl.color;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x - padX, y - h / 2, w + padX * 2, h, size * 0.22);
+          else ctx.rect(x - padX, y - h / 2, w + padX * 2, h);
+          ctx.fill();
+          color = lum(hl.color) > 0.6 ? '#111111' : '#ffffff';
+        } else if (mode !== 'underline') color = hl.color;
+      }
+      const noStroke = on && mode === 'pill';
+      if (hasStroke && !noStroke) {
+        ctx.shadowColor = st.shadow ? st.shadowColor : 'transparent';
+        ctx.shadowBlur = (st.shadow ? st.shadowBlur : 0) * k;
+        ctx.shadowOffsetX = (st.shadow ? st.shadowX : 0) * k;
+        ctx.shadowOffsetY = (st.shadow ? st.shadowY : 0) * k;
+        ctx.lineWidth = st.strokeWidth * k * 2;
+        ctx.strokeStyle = st.strokeColor;
+        ctx.strokeText(t, x, y);
+        ctx.shadowColor = 'transparent';
+      } else if (st.shadow && !noStroke) {
+        ctx.shadowColor = st.shadowColor;
+        ctx.shadowBlur = st.shadowBlur * k;
+        ctx.shadowOffsetX = st.shadowX * k;
+        ctx.shadowOffsetY = st.shadowY * k;
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(t, x, y);
+      ctx.shadowColor = 'transparent';
+      if (on && mode === 'underline') {
+        ctx.fillStyle = hl.color;
+        const th = Math.max(2, size * 0.09);
+        ctx.fillRect(x, y + size * 0.5, w, th);
+      }
+      ctx.restore();
+      x += w + sp;
+      idx++;
+    });
+  });
+  return true;
+}
+
 function drawText(ctx, clip, k, L, local = 0) {
   const st = clip.style;
   const emoji = clip.type === 'sticker';
@@ -103,6 +185,10 @@ function drawText(ctx, clip, k, L, local = 0) {
   ctx.textBaseline = 'middle';
   ctx.textAlign = st.align || 'center';
   ctx.lineJoin = 'round';
+  if (!emoji && clip.words?.length && st.hl && st.hl.mode && st.hl.mode !== 'none' && drawWords(ctx, clip, k, L, local)) {
+    ctx.restore();
+    return;
+  }
   const x = st.align === 'left' ? -L.textW / 2 : st.align === 'right' ? L.textW / 2 : 0;
   const top = -L.textH / 2;
   const hasStroke = !emoji && st.strokeWidth > 0;

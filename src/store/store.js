@@ -89,7 +89,7 @@ export const store = createStore({
 });
 
 export const getState = store.getState;
-if (typeof window !== 'undefined') window.__linecut = { getState: store.getState };
+if (typeof window !== 'undefined') window.__linecut = { getState: store.getState, setState: store.setState };
 
 export function useStore(selector, eq = Object.is) {
   const ref = useRef(null);
@@ -444,6 +444,7 @@ export function applySubtitles(words, styleId, opts = {}) {
       c.text = l.text;
       c.duration = l.duration;
       c.style = l.style;
+      c.words = l.words;
       c.transform = { ...c.transform, y: l.y, rotation: l.rot };
       if (l.anim) c.anim = { in: { id: l.anim.id, duration: l.anim.duration, p: animDefaults(l.anim.id) } };
       return c;
@@ -485,6 +486,7 @@ export function editSubtitleLine(clipId, text) {
       ? { ...tr, subs: { ...tr.subs, words: nw }, clips: tr.clips.map((x) => (x.id === clipId ? { ...x, text: getSubStyle(tr.subs.styleId).upper ? clean.toLocaleUpperCase('es') : clean } : x)) }
       : tr)),
   }));
+  restyleSubtitles();
 }
 
 export function removeSubtitles() {

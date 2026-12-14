@@ -4,7 +4,7 @@ import {
   store, useStore, toast, applySubtitles, restyleSubtitles, removeSubtitles, subtitleTrack, findClip, editSubtitleLine, seek,
 } from '../store/store.js';
 import {
-  SUB_STYLES, SUB_POSITIONS, getSubStyle, wordsFromText, wordsFromSegments,
+  SUB_STYLES, SUB_POSITIONS, HL_MODES, SUB_ANIMS, defaultHighlight, getSubStyle, wordsFromText, wordsFromSegments,
 } from '../lib/subtitles.js';
 import { ASR_MODELS, ASR_LANGS, transcribeClip, markBundled } from '../lib/asr.js';
 import { fontCss, FONTS, FONT_GROUPS } from '../lib/presets.js';
@@ -48,6 +48,24 @@ function Preview({ st, active, onClick }) {
   );
 }
 
+function Swatch({ label, value, onChange }) {
+  return (
+    <label className="flex items-center gap-1.5 text-[12px] text-[#b7b7c2]">
+      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-line bg-transparent p-0" />
+      {label}
+    </label>
+  );
+}
+
+function Toggle({ label, value, onChange }) {
+  return (
+    <button type="button" onClick={() => onChange(!value)} className="flex items-center gap-1.5 text-[12px] text-[#b7b7c2]">
+      <span className={`flex h-5 w-5 items-center justify-center rounded border text-[12px] ${value ? 'border-accent bg-accent text-black' : 'border-line'}`}>{value ? '✓' : ''}</span>
+      {label}
+    </button>
+  );
+}
+
 export function SubtitlesPanel() {
   const track = useStore((s) => s.tracks.find((t) => t.subs) ?? null);
   const selected = useStore((s) => {
@@ -67,10 +85,48 @@ export function SubtitlesPanel() {
   const [, bump] = useState(0);
   const [showLines, setShowLines] = useState(false);
   const [err, setErr] = useState('');
+  const [adv, setAdv] = useState(() => {
+    const o = track?.subs.opts ?? {};
+    const { pos: _p, size: _s, perLine: _l, font: _f, ...rest } = o;
+    return rest;
+  });
+  const [showAdv, setShowAdv] = useState(false);
+  const st0 = getSubStyle(styleId);
+  const dh = defaultHighlight(styleId);
+  const A = {
+    color: adv.color ?? st0.colors[0],
+    strokeColor: adv.strokeColor ?? st0.style.strokeColor ?? '#000000',
+    strokeW: adv.strokeW ?? (st0.style.strokeWidth || 0),
+    shadow: adv.shadow ?? !!st0.style.shadow,
+    shadowColor: adv.shadowColor ?? st0.style.shadowColor ?? '#000000',
+    upper: adv.upper ?? !!st0.upper,
+    letterSpacing: adv.letterSpacing ?? (st0.style.letterSpacing || 0),
+    bg: !!adv.bg,
+    bgColor: adv.bgColor ?? '#000000',
+    bgOpacity: adv.bgOpacity ?? 70,
+    anim: adv.anim ?? '',
+    yOff: adv.yOff ?? 0,
+    hlMode: adv.hlMode ?? dh.mode,
+    hlColor: adv.hlColor ?? dh.color,
+    hlDim: !!adv.hlDim,
+    bold: adv.bold ?? !!st0.style.bold,
+    italic: !!adv.italic,
+  };
+  const setA = (patch) => {
+    setAdv((a) => ({ ...a, ...patch }));
+    live(patch);
+  };
+  const resetAdv = () => {
+    setAdv({});
+    if (subtitleTrack()) {
+      const keys = ['color', 'strokeColor', 'strokeW', 'shadow', 'shadowColor', 'upper', 'letterSpacing', 'bg', 'bgColor', 'bgOpacity', 'anim', 'yOff', 'hlMode', 'hlColor', 'hlDim', 'bold', 'italic'];
+      restyleSubtitles(styleId, Object.fromEntries(keys.map((k2) => [k2, undefined])));
+    }
+  };
 
   useEffect(() => { markBundled(ASR_MODELS).then(() => bump((n) => n + 1)); }, []);
 
-  const opts = () => ({ pos, size, perLine, font });
+  const opts = () => ({ ...adv, pos, size, perLine, font });
   const live = (patch, nextStyle) => {
     if (subtitleTrack()) restyleSubtitles(nextStyle ?? styleId, patch);
   };
@@ -78,8 +134,9 @@ export function SubtitlesPanel() {
   const pickStyle = (id) => {
     const pl = getSubStyle(id).words;
     setStyleId(id);
+    setAdv({});
     setPerLine(pl);
-    live({ perLine: pl }, id);
+    live({ perLine: pl, color: undefined, strokeColor: undefined, strokeW: undefined, shadow: undefined, shadowColor: undefined, upper: undefined, letterSpacing: undefined, bg: undefined, bgColor: undefined, bgOpacity: undefined, anim: undefined, hlMode: undefined, hlColor: undefined, hlDim: undefined, bold: undefined, italic: undefined }, id);
   };
 
   const projectEnd = () => store.getState().tracks.reduce(
@@ -181,6 +238,61 @@ export function SubtitlesPanel() {
             />
           </label>
         </div>
+      </div>
+
+
+      <div className="px-3 pb-2">
+        <div className="mb-1.5 text-[12px] font-semibold text-[#d7d7df]">Resaltar palabra que se dice</div>
+        <Segmented value={A.hlMode} options={HL_MODES.map((m) => ({ value: m.id, label: m.label }))} onChange={(v) => setA({ hlMode: v })} />
+        {A.hlMode !== 'none' && (
+          <div className="mt-2 flex items-center gap-3">
+            <Swatch label="Color" value={A.hlColor} onChange={(v) => setA({ hlColor: v })} />
+            <Toggle label="Atenuar el resto" value={A.hlDim} onChange={(v) => setA({ hlDim: v })} />
+          </div>
+        )}
+      </div>
+
+      <div className="px-3 pb-2">
+        <button
+          type="button"
+          onClick={() => setShowAdv(!showAdv)}
+          className="flex h-9 w-full items-center justify-between rounded-lg border border-line px-3 text-[13px] text-[#d7d7df]"
+        >
+          <span>Personalizar (colores, borde, sombra, caja…)</span>
+          <span className="text-[10px] text-muted">{showAdv ? '▲' : '▼'}</span>
+        </button>
+        {showAdv && (
+          <div className="mt-2 space-y-2.5 rounded-lg border border-line/70 p-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Swatch label="Texto" value={A.color} onChange={(v) => setA({ color: v })} />
+              <Swatch label="Borde" value={A.strokeColor} onChange={(v) => setA({ strokeColor: v })} />
+              <Swatch label="Sombra" value={A.shadowColor} onChange={(v) => setA({ shadowColor: v, shadow: true })} />
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <Toggle label="MAYÚSCULAS" value={A.upper} onChange={(v) => setA({ upper: v })} />
+              <Toggle label="Negrita" value={A.bold} onChange={(v) => setA({ bold: v })} />
+              <Toggle label="Cursiva" value={A.italic} onChange={(v) => setA({ italic: v })} />
+              <Toggle label="Sombra" value={A.shadow} onChange={(v) => setA({ shadow: v })} />
+              <Toggle label="Caja de fondo" value={A.bg} onChange={(v) => setA({ bg: v })} />
+            </div>
+            <Slider label="Grosor borde" value={A.strokeW} min={0} max={30} onChange={(v) => setA({ strokeW: v })} />
+            <Slider label="Espaciado" value={A.letterSpacing} min={-5} max={30} onChange={(v) => setA({ letterSpacing: v })} />
+            <Slider label="Altura" value={A.yOff} min={-300} max={300} onChange={(v) => setA({ yOff: v })} />
+            {A.bg && (
+              <>
+                <div className="flex items-center gap-3"><Swatch label="Fondo" value={A.bgColor} onChange={(v) => setA({ bgColor: v })} /></div>
+                <Slider label="Opacidad" value={A.bgOpacity} min={10} max={100} unit="%" onChange={(v) => setA({ bgOpacity: v })} />
+              </>
+            )}
+            <div className="flex items-center gap-2">
+              <span className="w-[84px] shrink-0 text-[12px] text-[#b7b7c2]">Animación</span>
+              <select value={A.anim} onChange={(e) => setA({ anim: e.target.value })} className="min-w-0 flex-1 rounded-md border border-line bg-app px-2 py-2 text-[13px]">
+                {SUB_ANIMS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+            </div>
+            <button type="button" onClick={resetAdv} className="h-8 w-full rounded-md border border-line text-[12px] text-[#b7b7c2]">Restablecer el estilo</button>
+          </div>
+        )}
       </div>
 
       <div className="border-t border-line/70 px-3 pt-3 space-y-2.5">

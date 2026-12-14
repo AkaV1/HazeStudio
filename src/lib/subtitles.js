@@ -173,6 +173,41 @@ export function wordsFromSegments(segments) {
 
 // -------------------------------------------------------------------- clips
 /** Datos de un clip de texto por cada línea; los pasa a `makeTextClip` el almacén. */
+/** Resaltado por defecto de cada estilo (se puede cambiar en «Personalizar»). */
+const HL_DEFAULT = {
+  beast: { mode: 'pop', color: '#39ff6a' },
+  beastGold: { mode: 'pop', color: '#ffffff' },
+  hormozi: { mode: 'color', color: '#ffe500' },
+  comic: { mode: 'pop', color: '#ff3d71' },
+  classic: { mode: 'pill', color: '#ffd400' },
+  minimal: { mode: 'underline', color: '#ffffff' },
+  neon: { mode: 'color', color: '#ffffff' },
+  alert: { mode: 'pill', color: '#ffffff' },
+  pastel: { mode: 'pop', color: '#ff7ab8' },
+};
+
+export const HL_MODES = [
+  { id: 'none', label: 'Ninguno' },
+  { id: 'color', label: 'Color' },
+  { id: 'pop', label: 'Salto' },
+  { id: 'pill', label: 'Caja' },
+  { id: 'underline', label: 'Subrayado' },
+];
+
+export const SUB_ANIMS = [
+  { id: '', label: 'La del estilo' },
+  { id: 'none', label: 'Ninguna' },
+  { id: 'bounceScaleA', label: 'Rebote' },
+  { id: 'appear', label: 'Aparecer' },
+  { id: 'growA', label: 'Ampliar' },
+  { id: 'zoomInA', label: 'Acercar' },
+  { id: 'slideA', label: 'Deslizar' },
+  { id: 'flyA', label: 'Volar' },
+  { id: 'swingA', label: 'Péndulo' },
+];
+
+export const defaultHighlight = (styleId) => HL_DEFAULT[styleId] ?? { mode: 'color', color: '#ffe500' };
+
 export function buildLines(words, styleId, opts, projectW, projectH) {
   const st = getSubStyle(styleId);
   const perLine = opts.perLine ?? st.words;
@@ -180,32 +215,53 @@ export function buildLines(words, styleId, opts, projectW, projectH) {
   const lines = chunkWords(words, perLine);
   const pos = SUB_POSITIONS.find((p) => p.id === (opts.pos ?? 'bottom')) ?? SUB_POSITIONS[0];
   const sizeMul = (opts.size ?? 100) / 100;
-  // posición: «abajo» deja el texto a esa fracción de la altura medida desde abajo
   const yBottom = Math.round(projectH * (0.5 - st.y));
-  const yPos = pos.id === 'bottom' ? yBottom : pos.id === 'center' ? 0 : -yBottom;
+  const yPos = (pos.id === 'bottom' ? yBottom : pos.id === 'center' ? 0 : -yBottom) + (opts.yOff || 0);
+  const upper = opts.upper ?? st.upper;
+  const dh = defaultHighlight(styleId);
+  const hl = { mode: opts.hlMode ?? dh.mode, color: opts.hlColor ?? dh.color, dim: !!opts.hlDim };
+  const strokeBase = opts.strokeW ?? (st.style.strokeWidth || 0);
   return lines.map((ln, i) => {
-    let text = ln.words.map((w) => w.w).join(' ');
-    if (st.upper) text = text.toLocaleUpperCase('es');
-    const color = st.colors[i % st.colors.length];
-    // mantiene la línea hasta que empieza la siguiente (si la pausa es corta) para que no parpadee
+    const toks = ln.words.map((w) => (upper ? w.w.toLocaleUpperCase('es') : w.w));
+    const text = toks.join(' ');
+    const color = opts.color || st.colors[i % st.colors.length];
     const next = lines[i + 1];
     let end = ln.end + 0.12;
     if (next && next.start - ln.end < 0.35) end = next.start;
     const dur = Math.max(0.3, end - ln.start);
-    // ajusta el tamaño para que la línea quepa en el ancho del video
     const base = Math.round(st.style.size * sizeMul * k);
-    const em = ['anton', 'bebas', 'oswald'].includes(st.style.font) ? 0.5 : 0.62;
-    const fit = Math.floor((projectW * 0.8) / Math.max(1, text.length * em + (st.style.strokeWidth || 0) * 0.02));
+    const em = ['anton', 'bebas', 'oswald'].includes(opts.font || st.style.font) ? 0.5 : 0.62;
+    const fit = Math.floor((projectW * 0.8) / Math.max(1, text.length * em + strokeBase * 0.02));
     const size = Math.max(20, Math.min(base, fit));
     const sc = size / base;
+    const shadowOn = opts.shadow ?? st.style.shadow;
+    const anim = opts.anim === 'none' ? null : opts.anim ? { id: opts.anim, duration: 0.28 } : st.anim;
     return {
       text,
       start: ln.start,
       duration: dur,
-      style: { ...DEFAULT_TEXT_STYLE, ...st.style, ...(opts.font ? { font: opts.font } : {}), size, strokeWidth: Math.round((st.style.strokeWidth || 0) * sizeMul * k * sc), shadowX: (st.style.shadowX || 0) * k, shadowY: (st.style.shadowY || 0) * k, color },
+      words: ln.words.map((w, j) => ({ w: toks[j], s: Math.max(0, w.s - ln.start), e: Math.max(0, w.e - ln.start) })),
+      style: {
+        ...DEFAULT_TEXT_STYLE,
+        ...st.style,
+        ...(opts.font ? { font: opts.font } : {}),
+        ...(opts.bold != null ? { bold: opts.bold } : {}),
+        ...(opts.italic != null ? { italic: opts.italic } : {}),
+        ...(opts.letterSpacing != null ? { letterSpacing: opts.letterSpacing } : {}),
+        ...(opts.bg ? { bgEnabled: true, bgColor: opts.bgColor || '#000000', bgOpacity: opts.bgOpacity ?? 70 } : {}),
+        ...(opts.strokeColor ? { strokeColor: opts.strokeColor } : {}),
+        size,
+        strokeWidth: Math.round(strokeBase * sizeMul * k * sc),
+        shadow: !!shadowOn,
+        shadowX: (st.style.shadow ? st.style.shadowX || 0 : 3) * k,
+        shadowY: (st.style.shadow ? st.style.shadowY || 0 : 4) * k,
+        shadowColor: opts.shadowColor || st.style.shadowColor || '#000000',
+        color,
+        hl,
+      },
       y: yPos,
       rot: st.tilt ? (i % 2 ? st.tilt : -st.tilt) : 0,
-      anim: st.anim,
+      anim,
     };
   });
 }
