@@ -71,7 +71,7 @@ async function fetchModel(m, maxFile) {
     const want = files.filter((f) => {
       if (f.path.startsWith('onnx/')) return m.onnx.includes(f.path.slice(5));
       if (f.path.includes('/')) return false;
-      return /\.(json|txt)$/.test(f.path) && f.size < 8 * 1024 * 1024;
+      return /\.(json|txt)$/.test(f.path) && f.size < 25 * 1024 * 1024;
     });
     for (const o of m.onnx) if (!want.some((f) => f.path === `onnx/${o}`)) throw new Error(`falta onnx/${o}; hay: ${files.filter((f) => f.path.startsWith('onnx/')).map((f) => `${f.path.slice(5)} ${mb(f.size)}`).join(', ')}`);
     for (const f of want) if (f.size > maxFile) throw new Error(`${f.path} pesa ${mb(f.size)} (máximo ${mb(maxFile)})`);
