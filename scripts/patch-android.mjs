@@ -33,7 +33,7 @@ write(
   'values/ic_launcher_background.xml',
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F5F1E8</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
 `,
 );
