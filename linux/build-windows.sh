@@ -12,6 +12,7 @@ im.save("linecut.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), 
 PY
 rm -rf build dist
 pyinstaller --noconfirm --name LineCut --windowed --icon linecut.ico \
+  --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all onnxruntime --collect-all tokenizers \
   --add-data "linecut/assets;linecut/assets" \
   --collect-all imageio_ffmpeg \
   --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets \

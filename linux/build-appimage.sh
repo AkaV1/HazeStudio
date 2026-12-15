@@ -13,6 +13,7 @@ rm -rf build dist AppDir
 pyinstaller --noconfirm --name linecut --console \
   --add-data "linecut/assets:linecut/assets" \
   --collect-all imageio_ffmpeg \
+  --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all onnxruntime --collect-all tokenizers \
   --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets \
   --exclude-module PySide6.Qt3DCore --exclude-module PySide6.QtQuick --exclude-module PySide6.QtQml \
   run.py

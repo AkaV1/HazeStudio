@@ -25,6 +25,7 @@ from .assets_cache import AssetCache
 from .fxlibrary import FxLibrary
 from .inspector import Inspector
 from .preview import PreviewView
+from .subtitles import SubtitlesPanel
 from .timeline import Timeline
 
 
@@ -316,6 +317,8 @@ class Editor(QWidget):
             tl.addWidget(b)
         tl.addStretch(1)
         left.addTab(tw, "Texto")
+        self.subpanel = SubtitlesPanel(self)
+        left.addTab(self.subpanel, "Subtítulos")
         self.fxlib = FxLibrary(self)
         left.addTab(self.fxlib, "Biblioteca")
         left.setMinimumWidth(270)
@@ -468,6 +471,8 @@ class Editor(QWidget):
         self.provider = FrameProvider(self.paths, doc.data["media"], doc.data["fps"])
         self.assets.attach(doc, self.paths)
         doc.on_change(self._on_change)
+        self.subpanel.opts = {}
+        self.subpanel.load_from_doc()
         self.name_edit.setText(doc.data["name"])
         self.ratio.setCurrentIndex(max(0, self.ratio.findData(doc.data["ratio"])))
         self.inspector.built_for = "x"

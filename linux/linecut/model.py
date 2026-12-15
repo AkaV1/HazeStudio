@@ -238,6 +238,49 @@ class Document:
         self.mutate(fn)
         return tr["id"]
 
+    # ------------------------------------------------------------ subtítulos
+    def subtitle_track(self) -> dict | None:
+        return next((t for t in self.data["tracks"] if t.get("subs")), None)
+
+    def apply_subtitles(self, words: list[dict], style_id: str, opts: dict) -> int:
+        from .subtitles import build_lines
+        W, H = project_size(self.data)
+        lines = build_lines(words, style_id, opts, W, H)
+        if not lines:
+            return 0
+
+        def fn(d):
+            clips = []
+            for l in lines:
+                c = text_clip(None, l["start"])
+                c.update(name="Subtítulo", text=l["text"], duration=l["duration"], style=l["style"], words=l["words"])
+                c["transform"] = {**c["transform"], "y": l["y"]}
+                clips.append(c)
+            tr = new_track("text", "Subtítulos")
+            tr["clips"] = clips
+            tr["subs"] = {"words": words, "styleId": style_id, "opts": opts}
+            d["tracks"] = [t for t in d["tracks"] if not t.get("subs")]
+            d["tracks"].insert(0, tr)
+
+        self.mutate(fn)
+        return len(lines)
+
+    def restyle_subtitles(self, style_id: str | None = None, patch: dict | None = None, reset: bool = False) -> int:
+        t = self.subtitle_track()
+        if not t:
+            return 0
+        sub = t["subs"]
+        opts = {} if reset else dict(sub["opts"])
+        for k, v in (patch or {}).items():
+            if v is None:
+                opts.pop(k, None)
+            else:
+                opts[k] = v
+        return self.apply_subtitles(sub["words"], style_id or sub["styleId"], opts)
+
+    def remove_subtitles(self):
+        self.mutate(lambda d: d.__setitem__("tracks", [t for t in d["tracks"] if not t.get("subs")]) if any(t.get("subs") for t in d["tracks"]) else False)
+
     def remove_track(self, tid: str) -> bool:
         def fn(d):
             if len(d["tracks"]) <= 1:

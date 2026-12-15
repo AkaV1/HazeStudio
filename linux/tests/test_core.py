@@ -81,6 +81,17 @@ def main():
     print(json.dumps({"seconds": round(time.time() - t0, 1), "out": info, "size": os.path.getsize(out), "progress_last": prog[-1]}))
     assert abs(info["duration"] - doc.duration) < 0.2, info
     assert info["hasAudio"] and info["width"] == 854 or info["width"] in (852, 854, 856), info
+    # subtítulos con palabra resaltada
+    from linecut.subtitles import words_from_text
+    from linecut.render import render_text
+    n = doc.apply_subtitles(words_from_text("hola esto es una prueba de subtitulos", 0.0, 3.0), "beast", {})
+    assert n >= 3 and doc.subtitle_track()
+    assert doc.restyle_subtitles("classic", {"hlMode": "pill", "bg": True}) == doc.restyle_subtitles()
+    sc = doc.subtitle_track()["clips"][0]
+    a, b = render_text(sc, 0.5, 0.0), render_text(sc, 0.5, sc["words"][-1]["s"] + 0.05)
+    assert a.tobytes() != b.tobytes(), "el resaltado debe cambiar entre palabras"
+    doc.remove_subtitles()
+    assert not doc.subtitle_track()
     storage.save(doc)
     d2 = storage.load(doc.data["id"])
     assert d2.data["tracks"] == doc.data["tracks"]

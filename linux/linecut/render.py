@@ -65,19 +65,32 @@ def _hex(c: str, a: int = 255):
 _text_cache: dict = {}
 
 
-def render_text(clip: dict, k: float) -> Image.Image | None:
+def _active_word(clip: dict, local: float) -> int:
+    ws = clip.get("words")
+    st = clip.get("style", {})
+    if not ws or not st.get("hl") or st["hl"].get("mode") in (None, "none"):
+        return -2
+    act = -1
+    for i, w in enumerate(ws):
+        if w["s"] <= local:
+            act = i
+    return act
+
+
+def render_text(clip: dict, k: float, local: float = 0.0) -> Image.Image | None:
     import json
-    key = (clip.get("text"), json.dumps(clip["style"], sort_keys=True), round(k, 4))
+    key = (clip.get("text"), json.dumps(clip["style"], sort_keys=True), round(k, 4), _active_word(clip, local),
+           round(local * 8) if _active_word(clip, local) >= 0 and clip["style"]["hl"].get("mode") == "pop" else 0)
     img = _text_cache.get(key)
     if img is None:
-        img = _render_text(clip, k)
+        img = _render_text(clip, k, local)
         if len(_text_cache) > 40:
             _text_cache.clear()
         _text_cache[key] = img
     return img
 
 
-def _render_text(clip: dict, k: float) -> Image.Image | None:
+def _render_text(clip: dict, k: float, local: float = 0.0) -> Image.Image | None:
     st = clip["style"]
     text = str(clip.get("text") or "")
     if not text.strip():
@@ -85,6 +98,11 @@ def _render_text(clip: dict, k: float) -> Image.Image | None:
     size = max(4, int(round(st["size"] * k)))
     font, fake_bold = _load_font(st["font"], bool(st["bold"]), size)
     lines = text.split("\n")
+    words = clip.get("words")
+    hl = st.get("hl")
+    word_mode = bool(words and hl and hl.get("mode") not in (None, "none")
+                     and sum(len(l.split()) for l in lines) == len(words))
+    act = _active_word(clip, local) if word_mode else -2
     ls = st.get("letterSpacing", 0) * k
     stroke = int(round(st.get("strokeWidth", 0) * k))
     if fake_bold:
@@ -110,7 +128,52 @@ def _render_text(clip: dict, k: float) -> Image.Image | None:
     fill = _hex(st["color"])
     sfill = _hex(st.get("strokeColor", "#000000"))
 
+    def draw_words(dr, ox, oy, shadow=False):
+        idx = 0
+        space = width(" ")
+        mode = hl["mode"]
+        for i, line in enumerate(lines):
+            toks = line.split()
+            ws_ = [width(t) for t in toks]
+            total = sum(ws_) + space * max(0, len(toks) - 1)
+            x = margin + pad + (0 if st["align"] == "left" else (tw - total) / 2 if st["align"] == "center" else tw - total) + ox
+            yb = margin + pad + i * lh + (lh - size) / 2 - size * 0.12 + oy
+            for j, t in enumerate(toks):
+                on = idx == act
+                col = fill
+                f2, dx, dy = font, 0, 0
+                dim = hl.get("dim") and not on
+                if on:
+                    if mode == "pop":
+                        p = min(1.0, max(0.0, (local - words[idx]["s"]) / 0.12))
+                        f2, _ = _load_font(st["font"], bool(st["bold"]), int(size * (1 + 0.2 * p)))
+                        dx = (ws_[j] - f2.getlength(t)) / 2
+                        dy = -size * 0.1 * p
+                        col = _hex(hl["color"])
+                    elif mode == "color":
+                        col = _hex(hl["color"])
+                    elif mode == "pill" and not shadow:
+                        pad_x = size * 0.14
+                        dr.rounded_rectangle((x - pad_x, yb - size * 0.05, x + ws_[j] + pad_x, yb + size * 1.1),
+                                             radius=size * 0.22, fill=_hex(hl["color"]))
+                        r, g, b, _a = _hex(hl["color"])
+                        col = (17, 17, 17, 255) if (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 else (255, 255, 255, 255)
+                if shadow:
+                    col = (0, 0, 0, 170)
+                elif dim:
+                    col = col[:3] + (128,)
+                scol_ = (0, 0, 0, 170) if shadow else sfill
+                sw_ = 0 if (on and mode == "pill") else stroke
+                dr.text((x + dx, yb + dy), t, font=f2, fill=col, stroke_width=sw_, stroke_fill=scol_ if sw_ else col)
+                if on and mode == "underline" and not shadow:
+                    dr.rectangle((x, yb + size * 1.05, x + ws_[j], yb + size * 1.05 + max(2, size * 0.09)), fill=_hex(hl["color"]))
+                x += ws_[j] + space
+                idx += 1
+
     def draw_pass(dr, ox, oy, fcol, scol):
+        if word_mode:
+            draw_words(dr, ox, oy, shadow=(fcol[3] != 255 or fcol[:3] == (0, 0, 0) and scol[3] == 170))
+            return
         for i, line in enumerate(lines):
             lw = widths[i]
             x0 = margin + pad + (0 if st["align"] == "left" else (tw - lw) / 2 if st["align"] == "center" else tw - lw)
@@ -447,7 +510,7 @@ def render_frame(project: dict, t: float, W: int, H: int, provider, base_w: int 
             apply_effect_clip(canvas, c, local, k)
             continue
         if c["type"] == "text":
-            layer = render_text(c, k)
+            layer = render_text(c, k, local)
             tfx = pick_textfx(c, local) if layer is not None else None
             if tfx is not None:
                 try:
@@ -487,7 +550,7 @@ def clip_box(project: dict, clip: dict, t: float, W: int, H: int, provider) -> t
         return None
     tf = eval_transform(clip, local)
     if clip["type"] == "text":
-        im = render_text(clip, k)
+        im = render_text(clip, k, local)
         if im is None:
             return None
         nw, nh = im.size
