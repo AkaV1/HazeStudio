@@ -273,8 +273,8 @@ class PreviewView(QWidget):
         self.select_clip.emit("")
 
     def _start(self, mode, c, pos, ctr):
-        tf = eval_transform(c, self.ed.t - c["start"])
-        k = self.W / project_size(self.ed.doc.data)[0]
+        tf = dict(eval_transform(c, self.ed.t - c["start"]))  # copia: si no, patch_group la modifica mientras se arrastra
+        k = self.rect.width() / project_size(self.ed.doc.data)[0]  # píxeles de pantalla por píxel del proyecto
         self.drag = {"mode": mode, "cid": c["id"], "pos": pos, "tf": tf, "k": k, "c": ctr,
                      "d0": math.hypot(pos.x() - ctr.x(), pos.y() - ctr.y()) if ctr else 1,
                      "a0": math.degrees(math.atan2(pos.y() - ctr.y(), pos.x() - ctr.x())) if ctr else 0}
@@ -290,8 +290,8 @@ class PreviewView(QWidget):
         local = self.ed.t - c["start"]
         f = self._f()
         if d["mode"] == "move":
-            dx = (pos.x() - d["pos"].x()) / f / d["k"]
-            dy = (pos.y() - d["pos"].y()) / f / d["k"]
+            dx = (pos.x() - d["pos"].x()) / d["k"]
+            dy = (pos.y() - d["pos"].y()) / d["k"]
             self.ed.doc.patch_group(c["id"], "transform", {"x": round(d["tf"]["x"] + dx, 1),
                                                            "y": round(d["tf"]["y"] + dy, 1)}, local)
         elif d["mode"] == "scale":
