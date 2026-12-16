@@ -601,7 +601,7 @@ export function drawFrame(ctx, W, H, baseW, state, t, getSource, scratch, measur
       if (c.type === 'effect') {
         if (!(c.fxKind && applyFxClip(ctx, W, H, k, c, t - c.start, scratch))) applyEffect(ctx, W, H, k, c, t - c.start, scratch);
       }
-      else drawClip(ctx, W, H, k, c, t, c.type === 'text' || c.type === 'sticker' ? null : getSource(c), scratch, measureCtx);
+      else drawClip(ctx, W, H, k, c, t, c.type === 'text' || c.type === 'sticker' ? null : getSource(c, t), scratch, measureCtx);
     }
   }
 }

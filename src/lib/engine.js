@@ -5,6 +5,7 @@ import { Scratch, drawFrame, clipBox, naturalSize } from './render.js';
 import { evalVolume } from './keyframes.js';
 import { clamp } from './time.js';
 import { buildAudioChain } from './fx/audiofx.js';
+import { loadAnim, animFor, animState, animFrame } from './anim.js';
 
 const pitchFactor = (c) => (c.type === 'audio' && c.audio.pitch ? Math.pow(2, c.audio.pitch / 12) : 1);
 /** Velocidad de lectura de la fuente respecto al tiempo del proyecto. */
@@ -142,15 +143,24 @@ class Engine {
       img.src = media.url;
       this.images.set(media.id, img);
     }
+    if (!animState(media.id)) {
+      fetch(media.url)
+        .then((r) => r.blob())
+        .then((b) => loadAnim(media.id, b))
+        .then(() => (this.dirty = true))
+        .catch(() => {});
+    }
     return img;
   }
 
-  getSource(clip) {
+  getSource(clip, t = getState().currentTime) {
     const s = getState();
     if (clip.type === 'image') {
       const m = s.media[clip.mediaId];
       if (!m) return null;
       const img = this.imageFor(m);
+      const an = animFor(m.id);
+      if (an) return animFrame(an, (t - clip.start) * (clip.speed || 1));
       return img.complete && img.naturalWidth ? { el: img, w: img.naturalWidth, h: img.naturalHeight } : null;
     }
     if (clip.type === 'video') {
@@ -289,7 +299,7 @@ class Engine {
 
   drawTo(ctx, W, H, s, t) {
     const [bw] = projectSize(s.project);
-    drawFrame(ctx, W, H, bw, s, t, (c) => this.getSource(c), this.scratch, this.measure);
+    drawFrame(ctx, W, H, bw, s, t, (c, tt) => this.getSource(c, tt), this.scratch, this.measure);
   }
 
   beginExport(canvas) {

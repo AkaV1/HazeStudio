@@ -1,4 +1,5 @@
 // Importación de archivos locales: duración, dimensiones, miniaturas y forma de onda.
+import { loadAnim } from './anim.js';
 import { uid } from './time.js';
 import { addMedia, updateMedia, toast, getState, addAsset, mainEnd, seek, selectClip } from '../store/store.js';
 import { putBlob } from './db.js';
@@ -172,12 +173,16 @@ export async function importFile(file) {
     URL.revokeObjectURL(url);
     throw e;
   }
+  // GIF / WebP animados: se usan todos sus fotogramas y la duración propia de la animación
+  let anim = null;
+  if (kind === 'image') anim = await loadAnim(id, file).catch(() => null);
   const item = {
     id,
     name,
     kind,
     url,
-    duration: kind === 'image' ? 5 : info.duration || 0,
+    animated: !!anim,
+    duration: kind === 'image' ? (anim ? Math.max(1, Math.round(anim.total * 10) / 10) : 5) : info.duration || 0,
     width: info.width || 0,
     height: info.height || 0,
     thumbs: kind === 'image' ? [url] : [],

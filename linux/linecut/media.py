@@ -40,7 +40,15 @@ def probe(path: str) -> dict:
         raise ValueError(f"Formato no compatible: {Path(path).name}")
     if kind == "image":
         with Image.open(path) as im:
-            return {"kind": "image", "duration": 5.0, "width": im.width, "height": im.height, "fps": 0, "hasAudio": False}
+            dur = 5.0
+            if getattr(im, "n_frames", 1) > 1:  # GIF / WebP animados: duración propia
+                tot = 0.0
+                for i in range(im.n_frames):
+                    im.seek(i)
+                    tot += max(0.02, (im.info.get("duration") or 100) / 1000.0)
+                dur = max(1.0, round(tot, 1))
+            return {"kind": "image", "duration": dur, "width": im.width, "height": im.height, "fps": 0, "hasAudio": False,
+                    "animated": getattr(im, "n_frames", 1) > 1}
     txt = _run_info(path)
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
     dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
@@ -210,6 +218,13 @@ class FrameProvider:
         fw, fh = nat
         cr = clip["crop"]
         if clip["type"] == "image":
+            if self._is_anim(path):
+                a = self._anim(path, fw, fh, cr)
+                if a:
+                    frames, starts, total = a
+                    t = (local * (clip.get("speed") or 1.0)) % total if total > 0 else 0
+                    import bisect
+                    return frames[max(0, bisect.bisect_right(starts, t) - 1)]
             key = (path, fw, fh, cr["left"], cr["right"], cr["top"], cr["bottom"])
             img = self.images.get(key)
             if img is None:
@@ -237,6 +252,48 @@ class FrameProvider:
         else:
             ent[1].clip = clip
         return ent[1].frame_at(local)
+
+    def _is_anim(self, path) -> bool:
+        a = self.images.get(("isanim", path))
+        if a is None:
+            try:
+                with Image.open(path) as im:
+                    a = getattr(im, "n_frames", 1) > 1
+            except Exception:
+                a = False
+            self.images[("isanim", path)] = a
+        return a
+
+    def _anim(self, path, fw, fh, cr):
+        """Todos los fotogramas de un GIF/WebP animado ya escalados (en caché)."""
+        key = ("anim", path, fw, fh, cr["left"], cr["right"], cr["top"], cr["bottom"])
+        a = self.images.get(key)
+        if a is None:
+            frames, starts, t = [], [], 0.0
+            try:
+                with Image.open(path) as im:
+                    n = im.n_frames
+                    step = max(1, -(-n // 300))
+                    prev = None
+                    for i in range(0, n, step):
+                        im.seek(i)
+                        d = max(0.02, (im.info.get("duration") or 100) / 1000.0) * step
+                        f = im.convert("RGBA")
+                        w, h = f.size
+                        box = (int(w * cr["left"] / 100), int(h * cr["top"] / 100), int(w * (1 - cr["right"] / 100)),
+                               int(h * (1 - cr["bottom"] / 100)))
+                        f = f.crop(box).resize((fw, fh), Image.BILINEAR)
+                        frames.append(np.asarray(f).copy())
+                        starts.append(t)
+                        t += d
+            except Exception:
+                a = ()
+            else:
+                a = (frames, starts, t)
+            if len(self.images) > 12:
+                self.images.clear()
+            self.images[key] = a
+        return a or None
 
     def release_unused(self, active_ids: set[str]):
         for cid in list(self.streams):
