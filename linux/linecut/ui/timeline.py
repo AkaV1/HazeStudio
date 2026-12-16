@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QMenu, QScrollBar, QSi
 from ..keyframes import all_times
 from ..model import clip_end
 from ..util import short_time
-from .theme import ACCENT, CLIP_COLORS, LINE, MUTED, PANEL, PANEL2
+from . import theme as T
 
 HEAD = 104
 RULER = 26
@@ -86,7 +86,7 @@ class TimelineCanvas(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         doc = self.ed.doc
-        p.fillRect(self.rect(), QColor(PANEL))
+        p.fillRect(self.rect(), QColor(T.PANEL))
         self.clamp_y()
         th = self.th()
         # filas
@@ -109,7 +109,7 @@ class TimelineCanvas(QWidget):
             f = self.ed.doc and next(((c, i) for i, t in enumerate(self.tracks) for c in t["clips"]
                                       if c["id"] == self.drop_hint), None)
             if f:
-                p.setPen(QPen(QColor(ACCENT), 3))
+                p.setPen(QPen(QColor(T.ACCENT), 3))
                 p.setBrush(Qt.BrushStyle.NoBrush)
                 p.drawRoundedRect(self.clip_rect(*f), 6, 6)
         # guía de imán
@@ -127,18 +127,18 @@ class TimelineCanvas(QWidget):
         p.fillRect(QRectF(0, r.top() - 4, HEAD, ADD_H), QColor("#202026"))
         pth = QPainterPath(); pth.addRoundedRect(r, 6, 6)
         p.fillPath(pth, QColor("#2a2a33"))
-        p.setPen(QColor(ACCENT))
+        p.setPen(QColor(T.ACCENT))
         f = QFont(); f.setPixelSize(12); f.setBold(True); p.setFont(f)
         p.drawText(r, Qt.AlignmentFlag.AlignCenter, "＋ Capa")
         p.restore()
         # marcadores y cabezal
         x = self.x_of(self.ed.t)
         if x >= HEAD:
-            p.setPen(QPen(QColor(ACCENT), 2))
+            p.setPen(QPen(QColor(T.ACCENT), 2))
             p.drawLine(QPointF(x, 0), QPointF(x, self.height()))
             path = QPainterPath()
             path.moveTo(x - 7, 0); path.lineTo(x + 7, 0); path.lineTo(x, 12); path.closeSubpath()
-            p.fillPath(path, QColor(ACCENT))
+            p.fillPath(path, QColor(T.ACCENT))
         p.end()
 
     def _ruler(self, p: QPainter):
@@ -154,7 +154,7 @@ class TimelineCanvas(QWidget):
             if x >= HEAD - 40:
                 p.setPen(QColor("#4a4a55"))
                 p.drawLine(QPointF(x, RULER - 9), QPointF(x, RULER))
-                p.setPen(QColor(MUTED))
+                p.setPen(QColor(T.MUTED))
                 p.drawText(QPointF(x + 3, RULER - 12), short_time(t))
             sub = step / 5
             for k in range(1, 5):
@@ -169,7 +169,7 @@ class TimelineCanvas(QWidget):
     def _head(self, p: QPainter, tr, i):
         y, th = self.row_y(i), self.th()
         p.fillRect(QRectF(0, y, HEAD, th), QColor("#202026"))
-        p.setPen(QColor(LINE))
+        p.setPen(QColor(T.LINE))
         p.drawLine(QPointF(0, y + th), QPointF(HEAD, y + th))
         icon = {"video": "🎞", "audio": "♪", "text": "T"}[tr["kind"]]
         f = QFont(); f.setPixelSize(12); p.setFont(f)
@@ -183,7 +183,7 @@ class TimelineCanvas(QWidget):
             if tr["kind"] == "text" and flag == "hidden":
                 pass
             r = self._btn_rect(i, j)
-            p.setPen(QColor("#ff6b75" if tr.get(flag) else MUTED))
+            p.setPen(QColor("#ff6b75" if tr.get(flag) else T.MUTED))
             p.drawText(r, Qt.AlignmentFlag.AlignCenter, on if tr.get(flag) else off)
 
     def _btn_rect(self, i, j) -> QRectF:
@@ -192,7 +192,7 @@ class TimelineCanvas(QWidget):
 
     def _clip(self, p: QPainter, c, tr, r: QRectF):
         sel = c["id"] == self.ed.sel
-        bg, border = CLIP_COLORS[c["type"]]
+        bg, border = T.CLIP_COLORS[c["type"]]
         path = QPainterPath()
         path.addRoundedRect(r, 6, 6)
         p.fillPath(path, QColor(bg))

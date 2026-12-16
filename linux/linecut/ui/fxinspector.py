@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QToolButton, QVBox
 
 from ..fxlib import catalog, ops
 from .fxlibrary import ParamEditor
-from .theme import MUTED
+from . import theme as T
 from .widgets import PropSlider, section_label
 
 
@@ -51,7 +51,7 @@ def build(insp, c: dict) -> QWidget:
         lay.addWidget(lb)
         hint = QLabel("Afecta a todo lo que hay debajo de esta capa durante su duración.")
         hint.setWordWrap(True)
-        hint.setStyleSheet(f"color:{MUTED};font-size:11px;")
+        hint.setStyleSheet(f"color:{T.MUTED};font-size:11px;")
         lay.addWidget(hint)
         if it:
             add_editor(it, lambda cl: cl.get("fxParams") or {}, lambda v: ops.set_layer_params(doc, cid, v), lay)
@@ -63,7 +63,7 @@ def build(insp, c: dict) -> QWidget:
         lay.addWidget(section_label(title))
         if not entries:
             h = QLabel("Nada aplicado. Añádelo desde la pestaña Biblioteca.")
-            h.setStyleSheet(f"color:{MUTED};font-size:11px;")
+            h.setStyleSheet(f"color:{T.MUTED};font-size:11px;")
             lay.addWidget(h)
             return
         n = len(entries)
@@ -100,7 +100,7 @@ def build(insp, c: dict) -> QWidget:
         a = c.get("anim") or {}
         if not a:
             h = QLabel("Sin animaciones de entrada, salida o bucle.")
-            h.setStyleSheet(f"color:{MUTED};font-size:11px;")
+            h.setStyleSheet(f"color:{T.MUTED};font-size:11px;")
             lay.addWidget(h)
         for slot in ("in", "out", "loop"):
             e = a.get(slot)

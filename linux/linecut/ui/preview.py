@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 from ..keyframes import eval_transform
 from ..model import project_size
 from ..render import clip_box, render_frame, active_clips
-from .theme import ACCENT
+from . import theme as T
 
 
 class FrameWorker(QObject):
@@ -220,7 +220,7 @@ class PreviewView(QWidget):
             if b:
                 pts, c, top = self._corners(b)
                 p.setRenderHint(QPainter.RenderHint.Antialiasing)
-                p.setPen(QPen(QColor(ACCENT), 1.6))
+                p.setPen(QPen(QColor(T.ACCENT), 1.6))
                 for i in range(4):
                     p.drawLine(pts[i], pts[(i + 1) % 4])
                 mid = QPointF((pts[0].x() + pts[1].x()) / 2, (pts[0].y() + pts[1].y()) / 2)
@@ -228,7 +228,7 @@ class PreviewView(QWidget):
                 p.setBrush(QColor("white"))
                 for q in pts:
                     p.drawEllipse(q, 5, 5)
-                p.setBrush(QColor(ACCENT))
+                p.setBrush(QColor(T.ACCENT))
                 p.drawEllipse(top, 6, 6)
         p.end()
 

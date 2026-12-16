@@ -15,7 +15,8 @@ from .util import assets_dir, data_dir
 from .ui.editor import Editor
 from .ui.export_dialog import ExportDialog
 from .ui.home import Home
-from .ui.theme import QSS
+from .ui import theme as T
+from .ui.theme_dialog import ThemeDialog
 from .ui.tutorial import TutorialDialog
 
 
@@ -41,6 +42,19 @@ class MainWindow(QMainWindow):
         self.autosave.timeout.connect(self.save)
         self.autosave.start()
         self.home.reload()
+        self.home.theme_requested.connect(self.theme_dialog)
+        self.editor.theme_requested.connect(self.theme_dialog)
+
+    def paintEvent(self, e):
+        from PySide6.QtGui import QPainter
+        if T.has_image():
+            p = QPainter(self)
+            T.paint_background(self, p)
+        else:
+            super().paintEvent(e)
+
+    def theme_dialog(self):
+        ThemeDialog(self).exec()
 
     # ------------------------------------------------------------ acciones
     def create(self, name: str, ratio: str):
@@ -122,7 +136,7 @@ def make_app(argv) -> QApplication:
     app.setApplicationVersion(__version__)
     app.setDesktopFileName("linecut")
     app.setStyle("Fusion")
-    app.setStyleSheet(QSS)
+    T.apply_theme(app)
     return app
 
 

@@ -10,7 +10,7 @@ from ..keyframes import EASINGS, KF_LABELS, KF_PROPS, kf_index_at, value_at, pro
 from ..model import BLEND_MODES, FILTERS, TRANSITIONS
 from ..effects import EFFECT_LABELS, MOTION_EFFECTS, PIXEL_EFFECTS, new_effect
 from ..render import font_families
-from .theme import MUTED
+from . import theme as T
 from . import fxinspector
 from .widgets import ColorButton, PropSlider, section_label
 
@@ -41,7 +41,7 @@ class Inspector(QWidget):
         self.lay.setContentsMargins(0, 0, 0, 0)
         self.empty = QLabel("Selecciona un clip en la línea de tiempo\npara editar sus propiedades")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.empty.setStyleSheet(f"color:{MUTED};")
+        self.empty.setStyleSheet(f"color:{T.MUTED};")
         self.lay.addWidget(self.empty)
         self.tabs: QTabWidget | None = None
         self.kfbar: QWidget | None = None
@@ -152,7 +152,7 @@ class Inspector(QWidget):
         effs = c.get("effects", [])
         if not effs:
             hint = QLabel("Aún no hay efectos. Añade uno arriba.")
-            hint.setStyleSheet(f"color:{MUTED};")
+            hint.setStyleSheet(f"color:{T.MUTED};")
             lay.addWidget(hint)
         for i, e in enumerate(effs):
             r = QHBoxLayout()

@@ -267,6 +267,7 @@ class AudioPlayer:
 
 class Editor(QWidget):
     back = Signal()
+    theme_requested = Signal()
     export_requested = Signal()
 
     def __init__(self, parent=None):
@@ -388,6 +389,9 @@ class Editor(QWidget):
         self.redo_b.clicked.connect(lambda: self.doc.redo())
         l.addWidget(self.undo_b); l.addWidget(self.redo_b)
         l.addStretch(1)
+        pb = QToolButton(); pb.setText("🎨"); pb.setToolTip("Personalizar los colores de la app")
+        pb.clicked.connect(self.theme_requested.emit)
+        l.addWidget(pb)
         self.ratio = QComboBox()
         for r in RATIOS:
             self.ratio.addItem(r, r)

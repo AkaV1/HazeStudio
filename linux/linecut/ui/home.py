@@ -35,6 +35,7 @@ class Home(QWidget):
     new_project = Signal(str, str)
     open_project = Signal(str)
     show_tutorial = Signal()
+    theme_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -50,6 +51,9 @@ class Home(QWidget):
         t.setStyleSheet("font-size:26px;font-weight:700;")
         head.addWidget(t)
         head.addStretch(1)
+        pb = QPushButton("🎨 Personalizar")
+        pb.clicked.connect(self.theme_requested.emit)
+        head.addWidget(pb)
         tb = QPushButton("¿Cómo se usa?")
         tb.clicked.connect(self.show_tutorial.emit)
         head.addWidget(tb)

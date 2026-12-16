@@ -6,7 +6,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QColorDialog, QDoubleSpinBox, QHBoxLayout, QLabel, QPushButton, QSlider, QToolButton,
                                QWidget)
 
-from .theme import ACCENT, MUTED
+from . import theme as T
 
 
 class PropSlider(QWidget):
@@ -75,7 +75,7 @@ class PropSlider(QWidget):
     def set_kf_state(self, state: str):
         """'off' | 'near' | 'on'"""
         self.kf.setText("◆" if state == "on" else "◇")
-        color = "#ffc933" if state in ("on", "near") else MUTED
+        color = "#ffc933" if state in ("on", "near") else T.MUTED
         self.kf.setStyleSheet(f"color:{color};font-size:15px;")
 
 
@@ -106,5 +106,5 @@ class ColorButton(QPushButton):
 
 def section_label(text: str) -> QLabel:
     lb = QLabel(text.upper())
-    lb.setStyleSheet(f"color:{MUTED};font-size:11px;font-weight:600;letter-spacing:1px;padding-top:6px;")
+    lb.setStyleSheet(f"color:{T.MUTED};font-size:11px;font-weight:600;letter-spacing:1px;padding-top:6px;")
     return lb

@@ -16,7 +16,7 @@ from ..fxlib import runtime as RT
 from ..fxlib.params import defaults
 from ..util import data_dir
 from .assets_cache import to_pixmap
-from .theme import MUTED
+from . import theme as T
 from .thumbs import ThumbService
 from .widgets import ColorButton, PropSlider
 
@@ -252,7 +252,7 @@ class FxLibrary(QWidget):
         r3.addStretch(1)
         dl.addLayout(r3)
         self.status = QLabel("")
-        self.status.setStyleSheet(f"color:{MUTED};font-size:11px;")
+        self.status.setStyleSheet(f"color:{T.MUTED};font-size:11px;")
         self.status.setWordWrap(True)
         dl.addWidget(self.status)
         dl.addStretch(1)
