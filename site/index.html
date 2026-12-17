@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Haze Studio — editor de video para móvil y escritorio</title>
+<title>Haze Studio (Beta) — editor de video para móvil y escritorio</title>
 <meta name="description" content="Haze Studio: editor de video con efectos, transiciones, subtítulos virales con palabra resaltada, keyframes e IA. Descarga para Android, Windows y Linux.">
 <link rel="icon" href="favicon.png">
 <style>
@@ -20,6 +20,8 @@ nav b{font-size:17px;letter-spacing:.2px}
 nav .sp{flex:1}
 nav a.l{color:var(--mu);font-size:14px;padding:6px 10px;border-radius:8px}
 nav a.l:hover{color:var(--tx);background:var(--bg2)}
+.beta{font-size:10.5px;font-weight:800;letter-spacing:.8px;color:#06210f;background:var(--grad);padding:2px 7px;border-radius:99px}
+.pill{display:inline-block;border:1px solid var(--line);background:var(--bg2);color:var(--mu);font-size:13px;padding:4px 14px;border-radius:99px;margin-bottom:16px}
 .hero{position:relative;overflow:hidden;padding:76px 0 64px;text-align:center}
 .hero:before{content:"";position:absolute;inset:-20% -10% auto;height:520px;background:radial-gradient(closest-side,rgba(58,180,255,.22),transparent),radial-gradient(closest-side at 30% 60%,rgba(77,220,106,.2),transparent);filter:blur(30px);z-index:0}
 .hero .wrap{position:relative}
@@ -65,10 +67,11 @@ footer a{color:var(--c)}
 </style>
 </head>
 <body>
-<nav><div class="wrap"><img src="logo.png" alt=""><b>Haze Studio</b><span class="sp"></span><a class="l" href="#descargas">Descargas</a><a class="l" href="#funciones">Funciones</a><a class="l" href="#instalar">Instalar</a><a class="l" href="https://github.com/AkaV1/VideoEditor">GitHub</a></div></nav>
+<nav><div class="wrap"><img src="logo.png" alt=""><b>Haze Studio</b><span class="beta">BETA</span><span class="sp"></span><a class="l" href="#descargas">Descargas</a><a class="l" href="#funciones">Funciones</a><a class="l" href="#instalar">Instalar</a><a class="l" href="https://github.com/AkaV1/VideoEditor">GitHub</a></div></nav>
 
 <header class="hero"><div class="wrap">
 <img class="logo" src="logo.png" alt="Haze Studio">
+<div class="pill">Versión Beta</div>
 <h1>Edita video <span>donde quieras</span></h1>
 <p class="sub">Haze Studio es un editor de video con efectos, transiciones, subtítulos virales con palabra resaltada, keyframes e IA. En tu teléfono y en tu computadora.</p>
 <a class="cta" id="main-cta" href="#descargas">Descargar <span id="main-os"></span></a>
@@ -77,7 +80,7 @@ footer a{color:var(--c)}
 
 <section id="descargas"><div class="wrap">
 <h2>Descargas</h2>
-<p class="lead">Siempre la última versión, directo desde GitHub. Sin cuentas ni publicidad.</p>
+<p class="lead">Haze Studio está en Beta: puede tener errores y recibe cambios constantes. Siempre la última versión, directo desde GitHub. Sin cuentas ni publicidad.</p>
 <div class="grid g3" id="cards"></div>
 </div></section>
 
@@ -85,12 +88,12 @@ footer a{color:var(--c)}
 <h2>Qué puedes hacer</h2>
 <p class="lead">Un editor completo, pensado para que el contenido salga rápido.</p>
 <div class="grid feat">
-<div class="card"><h3>💬 Subtítulos virales</h3><p>9 estilos (MrBeast, Hormozi…), voz a texto, palabra resaltada al decirse y personalización total.</p></div>
-<div class="card"><h3>✨ Efectos y transiciones</h3><p>Biblioteca de efectos, cristal, polvo y más, con vista previa en tiempo real.</p></div>
-<div class="card"><h3>◆ Keyframes</h3><p>Anima posición, escala, rotación y opacidad de cualquier clip.</p></div>
-<div class="card"><h3>🤖 Asistente de IA</h3><p>Pídele en español que corte, quite silencios o añada subtítulos. En Android funciona sin internet.</p></div>
-<div class="card"><h3>🎞️ GIF animados y capas</h3><p>Superpón imágenes, GIF y texto con varias capas y exporta todo animado.</p></div>
-<div class="card"><h3>🎨 Tu estilo</h3><p>Cambia colores, fondos y pon tu propia imagen de fondo. Importa tus tipografías.</p></div>
+<div class="card"><h3>Subtítulos virales</h3><p>9 estilos (MrBeast, Hormozi…), voz a texto, palabra resaltada al decirse y personalización total.</p></div>
+<div class="card"><h3>Efectos y transiciones</h3><p>Biblioteca de efectos, cristal, polvo y más, con vista previa en tiempo real.</p></div>
+<div class="card"><h3>Keyframes</h3><p>Anima posición, escala, rotación y opacidad de cualquier clip.</p></div>
+<div class="card"><h3>Asistente de IA</h3><p>Pídele en español que corte, quite silencios o añada subtítulos. En Android funciona sin internet.</p></div>
+<div class="card"><h3>GIF animados y capas</h3><p>Superpón imágenes, GIF y texto con varias capas y exporta todo animado.</p></div>
+<div class="card"><h3>Tu estilo</h3><p>Cambia colores, fondos y pon tu propia imagen de fondo. Importa tus tipografías.</p></div>
 </div></div></section>
 
 <section id="instalar"><div class="wrap">
@@ -101,7 +104,7 @@ footer a{color:var(--c)}
 <div class="card"><h3>Linux</h3><p>Descarga el AppImage, dale permiso con <code>chmod +x LineCut-x86_64.AppImage</code> y ábrelo.</p></div>
 </div></div></section>
 
-<footer><div class="wrap"><span>© Haze Studio</span><span><a href="https://github.com/AkaV1/VideoEditor/releases">Todas las versiones</a> · <a href="https://github.com/AkaV1/VideoEditor/issues">Reportar un problema</a> · <a href="https://github.com/AkaV1/VideoEditor">Código</a></span></div></footer>
+<footer><div class="wrap"><span>© Haze Studio · Beta</span><span><a href="https://github.com/AkaV1/VideoEditor/releases">Todas las versiones</a> · <a href="https://github.com/AkaV1/VideoEditor/issues">Reportar un problema</a> · <a href="https://github.com/AkaV1/VideoEditor">Código</a></span></div></footer>
 
 <script>
 const REPO='AkaV1/VideoEditor';
@@ -109,11 +112,11 @@ const IC={dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const mb=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':Math.round(n/1e6)+' MB';
 const os=/Android/i.test(navigator.userAgent)?'android':/Windows/i.test(navigator.userAgent)?'windows':/Linux|X11/i.test(navigator.userAgent)?'linux':'';
 const PLAT=[
- {id:'android',ic:'📱',name:'Android',d:'Elige la versión según si quieres el asistente de IA dentro de la app.',tag:/^linecut-\d+$/,files:[
+ {id:'android',name:'Android',d:'Elige la versión según si quieres el asistente de IA dentro de la app.',tag:/^linecut-\d+$/,files:[
    ['LineCut-sin-IA.apk','Sin IA','La más ligera'],['LineCut-IA-liviana.apk','IA liviana','Asistente que conversa (Qwen 0.5B)'],['LineCut-IA-potente.apk','IA potente','Respuestas más listas (Qwen 1.5B)']]},
- {id:'windows',ic:'🪟',name:'Windows',d:'Windows 10 y 11 (64 bits).',tag:/^linecut-windows-\d+$/,files:[
+ {id:'windows',name:'Windows',d:'Windows 10 y 11 (64 bits).',tag:/^linecut-windows-\d+$/,files:[
    ['LineCut-Setup.exe','Instalador','Recomendado'],['LineCut-Windows.zip','ZIP portable','Sin instalar']]},
- {id:'linux',ic:'🐧',name:'Linux',d:'AppImage para cualquier distribución (Fedora, Ubuntu…).',tag:/^linecut-linux-qt-\d+$/,files:[
+ {id:'linux',name:'Linux',d:'AppImage para cualquier distribución (Fedora, Ubuntu…).',tag:/^linecut-linux-qt-\d+$/,files:[
    ['LineCut-x86_64.AppImage','AppImage','Dale permiso de ejecución']]},
 ];
 function render(rels){
@@ -126,7 +129,7 @@ function render(rels){
     // cada archivo se toma de la versión más reciente que lo tenga (así nunca falta uno si una versión se publicó incompleta)
     const find=n=>{for(const r of list){const a=r.assets.find(x=>x.name===n);if(a)return a}return null};
     const card=document.createElement('div');card.className='card'+(p.id===os?' me':'');
-    card.innerHTML=`<h3><span class="ic">${p.ic}</span>${p.name}${p.id===os?'<span class="tag">Tu dispositivo</span>':''}</h3><p class="d">${p.d}</p>`;
+    card.innerHTML=`<h3>${p.name}${p.id===os?'<span class="tag">Tu dispositivo</span>':''}</h3><p class="d">${p.d}</p>`;
     p.files.forEach(([n,t,s])=>{
       const a=find(n);
       const el=document.createElement('a');el.className='dl'+(a?'':' off');
