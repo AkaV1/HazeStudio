@@ -120,12 +120,15 @@ function render(rels){
   const box=document.getElementById('cards');box.innerHTML='';
   const info={};
   PLAT.forEach(p=>{
-    const rel=rels&&rels.filter(r=>p.tag.test(r.tag_name)&&!r.draft).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at))[0];
+    const list=rels?rels.filter(r=>p.tag.test(r.tag_name)&&!r.draft).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at)):[];
+    const rel=list[0];
     info[p.id]=rel;
+    // cada archivo se toma de la versión más reciente que lo tenga (así nunca falta uno si una versión se publicó incompleta)
+    const find=n=>{for(const r of list){const a=r.assets.find(x=>x.name===n);if(a)return a}return null};
     const card=document.createElement('div');card.className='card'+(p.id===os?' me':'');
     card.innerHTML=`<h3><span class="ic">${p.ic}</span>${p.name}${p.id===os?'<span class="tag">Tu dispositivo</span>':''}</h3><p class="d">${p.d}</p>`;
     p.files.forEach(([n,t,s])=>{
-      const a=rel&&rel.assets.find(x=>x.name===n);
+      const a=find(n);
       const el=document.createElement('a');el.className='dl'+(a?'':' off');
       el.href=a?a.browser_download_url:`https://github.com/${REPO}/releases`;
       el.innerHTML=`${IC.dl}<div><b>${t}</b><small>${s}</small></div><em>${a?mb(a.size):rels?'no disponible':''}</em>`;
@@ -134,7 +137,7 @@ function render(rels){
     box.appendChild(card);
   });
   const mine=PLAT.find(p=>p.id===os);
-  const first=mine?info[mine.id]?.assets.find(x=>x.name===mine.files[0][0]):null;
+  const first=mine?(rels||[]).filter(r=>mine.tag.test(r.tag_name)).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at)).map(r=>r.assets.find(x=>x.name===mine.files[0][0])).find(Boolean):null;
   if(mine&&first){const c=document.getElementById('main-cta');c.href=first.browser_download_url;document.getElementById('main-os').textContent='para '+mine.name;}
   const any=Object.values(info).filter(Boolean).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at))[0];
   if(any)document.getElementById('ver').textContent='Última actualización: '+new Date(any.published_at).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'});
