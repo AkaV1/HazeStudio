@@ -439,6 +439,7 @@ class Editor(QWidget):
         l.setContentsMargins(10, 4, 10, 4)
         for txt, tip, fn in (("✂ Dividir", "Dividir en el cabezal (S)", lambda: self.split_selected()),
                              ("⧉ Duplicar", "Duplicar clip", lambda: self.duplicate_selected()),
+                             ("🎙 Limpiar voz", "Quitar el ruido de fondo del clip (red neuronal RNNoise)", lambda: self.clean_voice()),
                              ("🗑 Eliminar", "Eliminar clip (Supr)", lambda: self.delete_selected())):
             b = QToolButton(); b.setText(txt); b.setToolTip(tip); b.clicked.connect(fn)
             l.addWidget(b)
@@ -777,6 +778,49 @@ class Editor(QWidget):
     def delete_selected(self):
         if self.sel:
             self.doc.delete_clip(self.sel)
+
+    def clean_voice(self):
+        """Quita el ruido de fondo del audio del clip y lo deja en una pista de audio nueva."""
+        c = self.selected_clip()
+        if not c or c["type"] not in ("video", "audio"):
+            QMessageBox.information(self, "Haze Studio", "Selecciona un clip de video o audio.")
+            return
+        if getattr(self, "_cleaning", None):
+            return
+        import tempfile
+        from PySide6.QtCore import QThread, Signal
+        from ..audio import clean_voice_file
+        src = self.paths[c["mediaId"]]
+        tmp = Path(tempfile.mkdtemp()) / "voz.wav"
+
+        class W(QThread):
+            done = Signal(str)
+
+            def run(w):
+                try:
+                    clean_voice_file(src, str(tmp))
+                    w.done.emit("")
+                except Exception as e:  # noqa: BLE001
+                    w.done.emit(str(e) or "error")
+
+        def finished(err):
+            self._cleaning = None
+            QApplication_restore()
+            if err:
+                QMessageBox.warning(self, "Haze Studio", "No se pudo limpiar la voz:\n" + err)
+                return
+            from ..util import uid
+            item = storage.import_media(self.doc, str(tmp))
+            n = copy.deepcopy(c)
+            n.update(id=uid("clip"), type="audio", mediaId=item["id"], name=f"{c.get('name', 'Audio')} (voz limpia)", transitionIn=None)
+            self.doc.patch_group(c["id"], "audio", {"volume": 0.0})
+            self.paths[item["id"]] = str(storage.media_paths(self.doc)[item["id"]])
+            self.select(self.doc.insert_clip(n))
+
+        QApplication_setOverride()
+        self._cleaning = W()
+        self._cleaning.done.connect(finished)
+        self._cleaning.start()
 
     def duplicate_selected(self):
         c = self.selected_clip()

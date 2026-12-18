@@ -866,6 +866,30 @@ export function detachAudio(id) {
   toast('Audio separado en una pista nueva');
 }
 
+/** Limpia el ruido de fondo del audio de un clip (RNNoise) y lo deja en una pista de audio nueva. */
+export async function cleanVoice(id) {
+  const s = store.getState();
+  const f = findClip(s.tracks, id ?? s.selectedId);
+  if (!f || (f.clip.type !== 'video' && f.clip.type !== 'audio')) return toast('Selecciona un clip con audio');
+  const c = f.clip;
+  const m = s.media[c.mediaId];
+  if (!m) return;
+  toast('Limpiando la voz… puede tardar un poco');
+  try {
+    const [{ cleanVoiceFile }, { importFile }] = await Promise.all([import('../lib/denoise.js'), import('../lib/media.js')]);
+    const file = await cleanVoiceFile(m.url, m.name || 'Audio');
+    const mediaId = await importFile(file);
+    const audioClip = { ...c, id: uid('clip'), type: 'audio', mediaId, name: `${c.name} (voz limpia)`, transitionIn: null, audio: { ...c.audio } };
+    mutate((d) => {
+      const placed = placeClip(d.tracks, audioClip, null);
+      return { tracks: mapClip(placed.tracks, c.id, (x) => ({ ...x, audio: { ...x.audio, volume: 0 } })) };
+    });
+    toast('Voz limpia lista en una pista nueva');
+  } catch (e) {
+    toast('No se pudo limpiar la voz');
+  }
+}
+
 export function toggleTrack(trackId, prop) {
   mutate((d) => ({ tracks: d.tracks.map((t) => (t.id === trackId ? { ...t, [prop]: !t[prop] } : t)) }));
 }

@@ -104,3 +104,28 @@ def write_wav(path: str, data: np.ndarray):
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes(pcm.tobytes())
+
+
+def clean_voice_file(src: str, dst: str) -> None:
+    """Limpia el ruido de fondo del audio de `src` y lo guarda en `dst` (WAV 48 kHz).
+
+    Usa la red neuronal RNNoise (filtro arnndn de ffmpeg); si ese ffmpeg no la trae, usa un filtro FFT.
+    """
+    import subprocess
+    from pathlib import Path
+    from .util import assets_dir, ffmpeg_path
+    model = assets_dir() / "rnnoise" / "sh.rnnn"
+    chains = []
+    if model.exists():
+        # ffmpeg exige rutas con "/" y los ":" escapados en los filtros (Windows: C\:/...)
+        m = str(model).replace("\\", "/").replace(":", "\\:")
+        chains.append(f"highpass=f=70,arnndn=m='{m}'")
+    chains.append("highpass=f=70,afftdn=nr=18:nf=-40")
+    last = None
+    for af in chains:
+        r = subprocess.run([ffmpeg_path(), "-v", "error", "-y", "-i", src, "-vn", "-af", af, "-ar", "48000", "-ac", "1", dst],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if r.returncode == 0:
+            return
+        last = r.stderr
+    raise RuntimeError((last or "ffmpeg falló").strip().splitlines()[-1])

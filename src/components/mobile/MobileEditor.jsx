@@ -13,7 +13,7 @@ import {
 } from 'react-icons/lu';
 import {
   store, useStore, getState, undo, redo, togglePlay, seek, pause, selectClip, splitAtPlayhead, deleteSelected,
-  duplicateClip, toggleAllKeyframes, addOverlay, detachAudio, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
+  duplicateClip, toggleAllKeyframes, addOverlay, detachAudio, cleanVoice, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
 } from '../../store/store.js';
 import { engine } from '../../lib/engine.js';
 import { goHome } from '../../lib/projects.js';
@@ -529,6 +529,7 @@ function clipTools(clip, open) {
         { icon: LuPalette, label: 'Color', run: ins('color', 'Ajustes de color') },
         { icon: LuCrop, label: 'Recortar', run: ins('crop', 'Recorte') },
         { icon: LuAudioLines, label: 'Separar audio', run: () => detachAudio() },
+        { icon: LuAudioLines, label: 'Limpiar voz', run: () => cleanVoice() },
         { icon: LuLayers, label: 'Superponer', run: () => open({ kind: 'overlay', title: 'Superponer foto o video' }) },
         { icon: LuRepeat2, label: 'Invertir', run: () => setClipReverse(clip.id, !clip.reverse) },
         dup,

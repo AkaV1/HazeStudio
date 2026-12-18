@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  LuMousePointer2, LuScissors, LuSquareSplitHorizontal, LuTrash2, LuAudioLines, LuMagnet, LuFlag,
+  LuMousePointer2, LuScissors, LuSquareSplitHorizontal, LuTrash2, LuAudioLines, LuAudioWaveform, LuMagnet, LuFlag,
   LuZoomIn, LuZoomOut, LuEye, LuEyeOff, LuVolume2, LuVolumeX, LuLock, LuLockOpen, LuType, LuFilm,
   LuMusic2,
 } from 'react-icons/lu';
 import {
   getState, useStore, seek, pause, selectClip, setTool, toggleSnapping, splitAtPlayhead,
-  splitClip, deleteSelected, detachAudio, addMarker, setZoom, toggleTrack, moveClip, trimLeft,
+  splitClip, deleteSelected, detachAudio, cleanVoice, addMarker, setZoom, toggleTrack, moveClip, trimLeft,
   trimRight, clipEnd,
 } from '../store/store.js';
 import { allTimes } from '../lib/keyframes.js';
@@ -375,6 +375,7 @@ function Toolbar() {
       <IconBtn icon={LuSquareSplitHorizontal} title="Dividir en el cabezal (S)" onClick={splitAtPlayhead} className={b} />
       <IconBtn icon={LuTrash2} title="Eliminar (Supr)" onClick={deleteSelected} disabled={!hasSel} className={b} />
       <IconBtn icon={LuAudioLines} title="Separar audio" onClick={() => detachAudio()} className={b} />
+      <IconBtn icon={LuAudioWaveform} title="Limpiar voz (quita el ruido de fondo)" onClick={() => cleanVoice()} className={b} />
       <div className="mx-1 h-5 w-px shrink-0 bg-line" />
       <IconBtn icon={LuMagnet} title="Imán (ajuste automático)" active={snapping} onClick={toggleSnapping} className={b} />
       <IconBtn icon={LuFlag} title="Marcador (M)" onClick={() => addMarker(getState().currentTime)} className={b} />

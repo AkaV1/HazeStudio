@@ -142,6 +142,9 @@ def make_app(argv) -> QApplication:
 
 def main(argv=None) -> int:
     argv = list(sys.argv if argv is None else argv)
+    if "--mcp" in argv:
+        from .mcp_server import main as mcp_main
+        return mcp_main()
     if "--selftest" in argv:
         from .selftest import run
         return run(argv)
