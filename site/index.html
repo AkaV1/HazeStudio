@@ -3,149 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Haze Studio (Beta) — editor de video para móvil y escritorio</title>
-<meta name="description" content="Haze Studio: editor de video con efectos, transiciones, subtítulos virales con palabra resaltada, keyframes e IA. Descarga para Android, Windows y Linux.">
+<title>Haze Studio – editor de video para Android, Windows y Linux</title>
+<meta name="description" content="Haze Studio es un editor de video con línea de tiempo, subtítulos, efectos y transiciones. Descarga para Android, Windows y Linux.">
 <link rel="icon" href="favicon.png">
 <style>
-:root{--bg:#0b0d12;--bg2:#12151c;--card:#151922;--line:#232938;--tx:#eef1f7;--mu:#98a1b5;--g:#4ddc6a;--c:#3ab4ff;--grad:linear-gradient(120deg,#7ddc58,#00c26a 40%,#3ab4ff 80%,#5ee3e8)}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-nav{position:sticky;top:0;z-index:5;background:rgba(11,13,18,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:14px;height:60px}
-nav img{width:34px;height:34px;border-radius:9px}
-nav b{font-size:17px;letter-spacing:.2px}
-nav .sp{flex:1}
-nav a.l{color:var(--mu);font-size:14px;padding:6px 10px;border-radius:8px}
-nav a.l:hover{color:var(--tx);background:var(--bg2)}
-.beta{font-size:10.5px;font-weight:800;letter-spacing:.8px;color:#06210f;background:var(--grad);padding:2px 7px;border-radius:99px}
-.pill{display:inline-block;border:1px solid var(--line);background:var(--bg2);color:var(--mu);font-size:13px;padding:4px 14px;border-radius:99px;margin-bottom:16px}
-.hero{position:relative;overflow:hidden;padding:76px 0 64px;text-align:center}
-.hero:before{content:"";position:absolute;inset:-20% -10% auto;height:520px;background:radial-gradient(closest-side,rgba(58,180,255,.22),transparent),radial-gradient(closest-side at 30% 60%,rgba(77,220,106,.2),transparent);filter:blur(30px);z-index:0}
-.hero .wrap{position:relative}
-.logo{display:block;margin-left:auto;margin-right:auto;width:116px;height:116px;border-radius:28px;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 1px var(--line);margin-bottom:26px}
-h1{font-size:clamp(34px,6vw,58px);line-height:1.08;letter-spacing:-1px;margin-bottom:16px}
-h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mu);font-size:clamp(16px,2.2vw,19px);max-width:640px;margin:0 auto 30px}
-.cta{display:inline-flex;align-items:center;gap:10px;background:var(--grad);color:#06210f;font-weight:700;padding:14px 26px;border-radius:14px;font-size:17px;box-shadow:0 10px 30px rgba(58,180,255,.25);transition:transform .15s}
-.cta:hover{transform:translateY(-2px)}
-.ver{margin-top:14px;color:var(--mu);font-size:13px}
-h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.5px;margin-bottom:8px}
-.lead{color:var(--mu);margin-bottom:28px}
-section{padding:56px 0}
-.grid{display:grid;gap:16px}
-.g3{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
-.card.me{border-color:#3ab4ff88;box-shadow:0 0 0 3px rgba(58,180,255,.12)}
-.card h3{display:flex;align-items:center;gap:10px;font-size:20px;margin-bottom:4px}
-.ic{width:38px;height:38px;border-radius:11px;background:var(--bg2);display:grid;place-items:center;font-size:20px;border:1px solid var(--line)}
-.tag{font-size:11px;font-weight:700;color:#06210f;background:var(--grad);padding:2px 8px;border-radius:99px;margin-left:auto}
-.card p.d{color:var(--mu);font-size:14px;margin-bottom:14px}
-.dl{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--bg2);margin-top:9px;transition:.15s}
-.dl:hover{border-color:var(--c);transform:translateY(-1px)}
-.dl svg{flex:none;width:22px;height:22px;color:var(--c)}
-.dl div{flex:1;min-width:0}
-.dl b{display:block;font-size:15px}
-.dl small{color:var(--mu);font-size:12.5px}
-.dl em{font-style:normal;color:var(--mu);font-size:13px;white-space:nowrap}
-.dl.off{opacity:.5;pointer-events:none}
-.feat{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.feat .card{padding:20px}
-.feat .card h3{font-size:17px;margin-bottom:6px}
-.feat .card p{color:var(--mu);font-size:14.5px}
-.steps{counter-reset:s;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
-.steps .card{position:relative;padding-left:62px}
-.steps .card:before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:20px;width:30px;height:30px;border-radius:50%;background:var(--grad);color:#06210f;font-weight:800;display:grid;place-items:center}
-.steps h3{font-size:16px;margin-bottom:4px}.steps p{color:var(--mu);font-size:14px}
-code{background:var(--bg2);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:13px}
-footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mu);font-size:14px}
-footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
-footer a{color:var(--c)}
-@media(max-width:560px){nav a.l{display:none}.hero{padding-top:50px}.dl em{display:none}}
+:root{
+  --bar:#00796B; --bar-dark:#004D40; --accent:#00796B; --text:#212121; --text2:#757575;
+  --line:#E0E0E0; --bg:#FFFFFF; --alt:#F5F5F5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font:16px/1.5 Roboto,"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+
+/* barra superior */
+.bar{background:var(--bar);color:#fff}
+.bar .wrap{display:flex;align-items:center;height:56px;gap:16px}
+.bar img{width:32px;height:32px;background:#fff;border-radius:2px;padding:2px}
+.bar h1{font-size:20px;font-weight:500;letter-spacing:0}
+.bar h1 small{font-size:14px;font-weight:400;opacity:.8;margin-left:6px}
+.bar nav{margin-left:auto;display:flex;gap:20px;font-size:14px}
+.bar nav a{color:#fff;text-decoration:none;opacity:.9}
+.bar nav a:hover{text-decoration:underline}
+@media(max-width:480px){.bar nav a:not(:last-child){display:none}}
+
+/* intro */
+.intro{padding:32px 0 24px}
+.intro h2{font-size:28px;line-height:1.25;font-weight:400;margin-bottom:12px}
+.intro p{color:var(--text2);margin-bottom:12px}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;padding:11px 16px;border-radius:2px;margin-top:8px}
+.btn:hover{background:var(--bar-dark)}
+.btn.off{background:#BDBDBD;pointer-events:none}
+.hint{font-size:13px;color:var(--text2);margin-top:10px}
+
+/* secciones */
+section{border-top:1px solid var(--line);padding:8px 0 16px}
+h3.sub{font-size:14px;font-weight:500;color:var(--accent);padding:16px 0 4px}
+.list{list-style:none}
+.row{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .t{flex:1;min-width:0}
+.row b{display:block;font-weight:400;font-size:16px}
+.row span.d{display:block;font-size:14px;color:var(--text2)}
+.row .r{font-size:14px;color:var(--text2);white-space:nowrap}
+a.row{color:inherit;text-decoration:none}
+a.row:hover{background:var(--alt)}
+a.row.off{opacity:.5;pointer-events:none}
+a.row.mine b{color:var(--accent)}
+.plat-note{font-size:14px;color:var(--text2);padding:0 0 8px}
+ol.steps{padding-left:20px}
+ol.steps li{padding:6px 0 6px 4px;color:var(--text)}
+ol.steps li span{color:var(--text2)}
+code{font:13px/1.4 Roboto Mono,Consolas,monospace;background:var(--alt);padding:1px 5px;border-radius:2px}
+p.txt{color:var(--text2);padding:8px 0}
+footer{border-top:1px solid var(--line);margin-top:16px;padding:16px 0 40px;font-size:14px;color:var(--text2)}
+footer a{margin-right:16px}
 </style>
 </head>
 <body>
-<nav><div class="wrap"><img src="logo.png" alt=""><b>Haze Studio</b><span class="beta">BETA</span><span class="sp"></span><a class="l" href="#descargas">Descargas</a><a class="l" href="#funciones">Funciones</a><a class="l" href="#instalar">Instalar</a><a class="l" href="https://github.com/AkaV1/VideoEditor">GitHub</a></div></nav>
 
-<header class="hero"><div class="wrap">
-<img class="logo" src="logo.png" alt="Haze Studio">
-<div class="pill">Versión Beta</div>
-<h1>Edita video <span>donde quieras</span></h1>
-<p class="sub">Haze Studio es un editor de video con efectos, transiciones, subtítulos virales con palabra resaltada, keyframes e IA. En tu teléfono y en tu computadora.</p>
-<a class="cta" id="main-cta" href="#descargas">Descargar <span id="main-os"></span></a>
-<div class="ver" id="ver">&nbsp;</div>
+<header class="bar"><div class="wrap">
+  <img src="logo.png" alt="">
+  <h1>Haze Studio<small>beta</small></h1>
+  <nav><a href="#descargas">Descargas</a><a href="#incluye">Qué incluye</a><a href="#instalar">Instalar</a></nav>
 </div></header>
 
-<section id="descargas"><div class="wrap">
-<h2>Descargas</h2>
-<p class="lead">Haze Studio está en Beta: puede tener errores y recibe cambios constantes. Siempre la última versión, directo desde GitHub. Sin cuentas ni publicidad.</p>
-<div class="grid g3" id="cards"></div>
-</div></section>
+<main class="wrap">
 
-<section id="funciones" style="background:var(--bg2)"><div class="wrap">
-<h2>Qué puedes hacer</h2>
-<p class="lead">Un editor completo, pensado para que el contenido salga rápido.</p>
-<div class="grid feat">
-<div class="card"><h3>Subtítulos virales</h3><p>9 estilos (MrBeast, Hormozi…), voz a texto, palabra resaltada al decirse y personalización total.</p></div>
-<div class="card"><h3>Efectos y transiciones</h3><p>Biblioteca de efectos, cristal, polvo y más, con vista previa en tiempo real.</p></div>
-<div class="card"><h3>Keyframes</h3><p>Anima posición, escala, rotación y opacidad de cualquier clip.</p></div>
-<div class="card"><h3>Asistente de IA</h3><p>Pídele en español que corte, quite silencios o añada subtítulos. En Android funciona sin internet.</p></div>
-<div class="card"><h3>GIF animados y capas</h3><p>Superpón imágenes, GIF y texto con varias capas y exporta todo animado.</p></div>
-<div class="card"><h3>Tu estilo</h3><p>Cambia colores, fondos y pon tu propia imagen de fondo. Importa tus tipografías.</p></div>
-</div></div></section>
+<div class="intro">
+  <h2>Editor de video con línea de tiempo para el teléfono y el ordenador</h2>
+  <p>Recorta, une y ordena clips en varias pistas, pon textos, efectos y transiciones, y genera subtítulos que resaltan cada palabra mientras se dice. Hay una versión para Android y otra para Windows y Linux.</p>
+  <a id="main-cta" class="btn off" href="#descargas">Ver descargas</a>
+  <p class="hint" id="main-hint">Elige tu sistema abajo. No hay versión para iPhone ni para Mac.</p>
+  <p class="hint" id="ver"></p>
+</div>
 
-<section id="instalar"><div class="wrap">
-<h2>Cómo instalar</h2><p class="lead">Menos de un minuto.</p>
-<div class="steps">
-<div class="card"><h3>Android</h3><p>Descarga el APK y ábrelo. Si Android lo pide, permite «instalar apps de esta fuente». Elige <b>Sin IA</b> si quieres lo más ligero.</p></div>
-<div class="card"><h3>Windows</h3><p>Ejecuta <code>LineCut-Setup.exe</code>. Si SmartScreen avisa, pulsa «Más información» → «Ejecutar de todas formas». O usa el ZIP portable.</p></div>
-<div class="card"><h3>Linux</h3><p>Descarga el AppImage, dale permiso con <code>chmod +x LineCut-x86_64.AppImage</code> y ábrelo.</p></div>
-</div></div></section>
+<section id="descargas">
+  <div id="lists"></div>
+</section>
 
-<footer><div class="wrap"><span>© Haze Studio · Beta</span><span><a href="https://github.com/AkaV1/VideoEditor/releases">Todas las versiones</a> · <a href="https://github.com/AkaV1/VideoEditor/issues">Reportar un problema</a> · <a href="https://github.com/AkaV1/VideoEditor">Código</a></span></div></footer>
+<section id="incluye">
+  <h3 class="sub">Qué incluye</h3>
+  <ul class="list">
+    <li class="row"><div class="t"><b>Línea de tiempo con varias pistas</b><span class="d">Video, imagen, audio y texto; cortar, duplicar, mover, velocidad, volumen y fotogramas clave.</span></div></li>
+    <li class="row"><div class="t"><b>Subtítulos</b><span class="d">Nueve estilos. Se generan escribiendo el texto o con reconocimiento de voz Whisper, y resaltan la palabra que se dice (color, salto, caja o subrayado).</span></div></li>
+    <li class="row"><div class="t"><b>Efectos y transiciones</b><span class="d">Biblioteca de efectos y transiciones entre clips, y capas superpuestas con posición, escala y rotación.</span></div></li>
+    <li class="row"><div class="t"><b>Audio</b><span class="d">Limpiar ruido de una voz (RNNoise), grabar voz con el micrófono y convertir texto en locución con el sintetizador del sistema.</span></div></li>
+    <li class="row"><div class="t"><b>Congelar fotograma</b><span class="d">Convierte el fotograma actual en una imagen de 2 segundos dentro del clip.</span></div></li>
+    <li class="row"><div class="t"><b>GIF, WebP y APNG animados</b><span class="d">Se reproducen animados en la línea de tiempo y en la exportación.</span></div></li>
+    <li class="row"><div class="t"><b>Asistente Haze (solo Android, versiones con IA)</b><span class="d">Un modelo Qwen que corre en el propio teléfono y ejecuta acciones del editor; no envía tu video a ningún servidor.</span></div></li>
+    <li class="row"><div class="t"><b>Servidor MCP (solo Linux)</b><span class="d">Con <code>--mcp</code> un programa externo puede crear proyectos y exportar video por línea de comandos.</span></div></li>
+    <li class="row"><div class="t"><b>Colores y fondo personalizables</b><span class="d">Color de acento y fondo propio en ambas versiones.</span></div></li>
+  </ul>
+</section>
+
+<section id="instalar">
+  <h3 class="sub">Instalar</h3>
+  <h3 class="sub" style="color:var(--text);padding-top:8px">Android</h3>
+  <ol class="steps">
+    <li>Descarga el APK desde el teléfono. <span>Si el navegador avisa que el archivo puede dañar el dispositivo, es porque no viene de Play Store.</span></li>
+    <li>Ábrelo y permite “instalar apps de esta fuente” cuando Android lo pida.</li>
+    <li>Las versiones con IA pesan cientos de MB; la de «Sin IA» es la más ligera.</li>
+  </ol>
+  <h3 class="sub" style="color:var(--text)">Windows</h3>
+  <ol class="steps">
+    <li>Ejecuta <code>LineCut-Setup.exe</code>, o descomprime el ZIP y abre el programa.</li>
+    <li>El ejecutable no está firmado, así que SmartScreen mostrará “Windows protegió su PC”. Pulsa «Más información» y luego «Ejecutar de todas formas».</li>
+  </ol>
+  <h3 class="sub" style="color:var(--text)">Linux</h3>
+  <ol class="steps">
+    <li>Dale permiso: <code>chmod +x LineCut-x86_64.AppImage</code></li>
+    <li>Ejecútalo con <code>./LineCut-x86_64.AppImage</code>. Para la locución hace falta <code>espeak-ng</code> instalado.</li>
+  </ol>
+</section>
+
+<section id="estado">
+  <h3 class="sub">Estado: beta</h3>
+  <p class="txt">Es un proyecto en desarrollo y puede fallar o cambiar entre versiones. Todavía no incluye quitar fondo, estabilizar video ni exportar en 4K con HEVC. Algunas funciones (grabar voz en el ordenador, locución, Whisper en instalaciones reales) se han probado poco. Si algo no funciona, cuéntalo en <a href="https://github.com/AkaV1/VideoEditor/issues">Issues de GitHub</a>.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <a href="https://github.com/AkaV1/VideoEditor">Código en GitHub</a><a href="https://github.com/AkaV1/VideoEditor/releases">Todas las versiones</a><a href="https://github.com/AkaV1/VideoEditor/issues">Reportar un problema</a>
+</div></footer>
 
 <script>
 const REPO='AkaV1/VideoEditor';
-const IC={dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>'};
 const mb=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':Math.round(n/1e6)+' MB';
-const os=/Android/i.test(navigator.userAgent)?'android':/Windows/i.test(navigator.userAgent)?'windows':/Linux|X11/i.test(navigator.userAgent)?'linux':'';
+const ua=navigator.userAgent;
+const os=/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/Linux|X11/i.test(ua)&&!/Android/i.test(ua)?'linux':'';
 const PLAT=[
- {id:'android',name:'Android',d:'Elige la versión según si quieres el asistente de IA dentro de la app.',tag:/^linecut-\d+$/,files:[
-   ['LineCut-sin-IA.apk','Sin IA','La más ligera'],['LineCut-IA-liviana.apk','IA liviana','Asistente que conversa (Qwen 0.5B)'],['LineCut-IA-potente.apk','IA potente','Respuestas más listas (Qwen 1.5B)']]},
- {id:'windows',name:'Windows',d:'Windows 10 y 11 (64 bits).',tag:/^linecut-windows-\d+$/,files:[
-   ['LineCut-Setup.exe','Instalador','Recomendado'],['LineCut-Windows.zip','ZIP portable','Sin instalar']]},
- {id:'linux',name:'Linux',d:'AppImage para cualquier distribución (Fedora, Ubuntu…).',tag:/^linecut-linux-qt-\d+$/,files:[
-   ['LineCut-x86_64.AppImage','AppImage','Dale permiso de ejecución']]},
+ {id:'android',name:'Android',note:'Android 7 o superior. Elige según si quieres el asistente de IA dentro de la app.',tag:/^linecut-\d+$/,files:[
+   ['LineCut-sin-IA.apk','Sin IA','La más ligera'],['LineCut-IA-liviana.apk','IA liviana','Asistente que conversa (Qwen 0.5B)'],['LineCut-IA-potente.apk','IA potente','Respuestas más largas (Qwen 1.5B), pesa más']]},
+ {id:'windows',name:'Windows',note:'Windows 10 y 11, 64 bits.',tag:/^linecut-windows-\d+$/,files:[
+   ['LineCut-Setup.exe','Instalador','Instala y crea acceso directo'],['LineCut-Windows.zip','ZIP portable','Se descomprime y se ejecuta, sin instalar']]},
+ {id:'linux',name:'Linux',note:'Cualquier distribución de 64 bits (probado en Fedora).',tag:/^linecut-linux-qt-\d+$/,files:[
+   ['LineCut-x86_64.AppImage','AppImage','Hay que darle permiso de ejecución']]},
 ];
+const byDate=(a,b)=>new Date(b.published_at)-new Date(a.published_at);
 function render(rels){
-  const box=document.getElementById('cards');box.innerHTML='';
-  const info={};
-  PLAT.forEach(p=>{
-    const list=rels?rels.filter(r=>p.tag.test(r.tag_name)&&!r.draft).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at)):[];
-    const rel=list[0];
-    info[p.id]=rel;
-    // cada archivo se toma de la versión más reciente que lo tenga (así nunca falta uno si una versión se publicó incompleta)
+  const box=document.getElementById('lists');box.innerHTML='';
+  const order=[...PLAT].sort((a,b)=>(b.id===os)-(a.id===os));
+  const dates=[];
+  order.forEach(p=>{
+    const list=rels?rels.filter(r=>p.tag.test(r.tag_name)&&!r.draft).sort(byDate):[];
+    if(list[0])dates.push(list[0]);
+    // cada archivo viene de la versión más reciente que lo tenga
     const find=n=>{for(const r of list){const a=r.assets.find(x=>x.name===n);if(a)return a}return null};
-    const card=document.createElement('div');card.className='card'+(p.id===os?' me':'');
-    card.innerHTML=`<h3>${p.name}${p.id===os?'<span class="tag">Tu dispositivo</span>':''}</h3><p class="d">${p.d}</p>`;
-    p.files.forEach(([n,t,s])=>{
-      const a=find(n);
-      const el=document.createElement('a');el.className='dl'+(a?'':' off');
+    const h=document.createElement('h3');h.className='sub';h.textContent=p.name;
+    const n=document.createElement('p');n.className='plat-note';n.textContent=p.note;
+    const ul=document.createElement('ul');ul.className='list';
+    p.files.forEach(([f,t,s],i)=>{
+      const a=find(f);
+      const li=document.createElement('li');
+      const el=document.createElement('a');
+      el.className='row'+(a?'':' off')+(p.id===os&&i===0?' mine':'');
       el.href=a?a.browser_download_url:`https://github.com/${REPO}/releases`;
-      el.innerHTML=`${IC.dl}<div><b>${t}</b><small>${s}</small></div><em>${a?mb(a.size):rels?'no disponible':''}</em>`;
-      card.appendChild(el);
+      el.innerHTML=`<div class="t"><b></b><span class="d"></span></div><span class="r"></span>`;
+      el.querySelector('b').textContent=t;el.querySelector('.d').textContent=s;
+      el.querySelector('.r').textContent=a?mb(a.size):(rels?'no disponible':'');
+      li.appendChild(el);ul.appendChild(li);
     });
-    box.appendChild(card);
+    box.append(h,n,ul);
   });
   const mine=PLAT.find(p=>p.id===os);
-  const first=mine?(rels||[]).filter(r=>mine.tag.test(r.tag_name)).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at)).map(r=>r.assets.find(x=>x.name===mine.files[0][0])).find(Boolean):null;
-  if(mine&&first){const c=document.getElementById('main-cta');c.href=first.browser_download_url;document.getElementById('main-os').textContent='para '+mine.name;}
-  const any=Object.values(info).filter(Boolean).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at))[0];
-  if(any)document.getElementById('ver').textContent='Última actualización: '+new Date(any.published_at).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'});
+  if(mine&&rels){
+    const list=rels.filter(r=>mine.tag.test(r.tag_name)&&!r.draft).sort(byDate);
+    const f=mine.files[0][0];
+    const a=list.map(r=>r.assets.find(x=>x.name===f)).find(Boolean);
+    if(a){
+      const c=document.getElementById('main-cta');c.href=a.browser_download_url;c.classList.remove('off');
+      const kind=mine.id==='android'?'APK':mine.id==='windows'?'instalador':'AppImage';
+      c.textContent=`Descargar ${kind} para ${mine.name} (${mb(a.size)})`;
+      document.getElementById('main-hint').textContent=mine.id==='android'?'Es la versión sin IA, la más ligera. Las demás están más abajo.':'Más opciones abajo. No hay versión para iPhone ni para Mac.';
+    }
+  }
+  const last=dates.sort(byDate)[0];
+  if(last)document.getElementById('ver').textContent='Última actualización: '+new Date(last.published_at).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'});
 }
 render(null);
-fetch(`https://api.github.com/repos/${REPO}/releases?per_page=60`).then(r=>r.ok?r.json():Promise.reject()).then(render).catch(()=>{});
+fetch(`https://api.github.com/repos/${REPO}/releases?per_page=60`).then(r=>r.ok?r.json():Promise.reject()).then(render).catch(()=>{
+  document.getElementById('lists').innerHTML='<h3 class="sub">Descargas</h3><p class="txt">No se pudo leer la lista de versiones. Descárgalas desde <a href="https://github.com/'+REPO+'/releases">la página de releases</a>.</p>';
+});
 </script>
-</body></html>
+</body>
+</html>
