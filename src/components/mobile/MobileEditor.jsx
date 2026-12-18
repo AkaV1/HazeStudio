@@ -7,7 +7,7 @@ import { ThemeButton } from '../ThemeButton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
-  LuImport, LuMusic, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
+  LuImport, LuMusic, LuMic, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
   LuMove, LuCrop, LuPalette, LuArrowLeftRight, LuAudioLines, LuTrash2, LuCopy, LuSlidersHorizontal,
   LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions, LuBrain, LuDiamond,
 } from 'react-icons/lu';
@@ -24,6 +24,7 @@ import { stopPreview } from '../../lib/synth.js';
 import { timecode, rulerLabel, clamp } from '../../lib/time.js';
 import { snapTime, rowAtClientY } from '../../lib/snap.js';
 import { allTimes, propsFor, kfIndexAt, localTime } from '../../lib/keyframes.js';
+import TtsPanel from './TtsPanel.jsx';
 import { Monitor } from '../Preview.jsx';
 import Inspector from '../Inspector.jsx';
 import { AssetsPanel } from '../AssetsPanel.jsx';
@@ -499,6 +500,7 @@ function Tool({ icon: Icon, label, onClick, danger = false, active = false }) {
 const ROOT_TOOLS = [
   { icon: LuImport, label: 'Medios', sheet: { kind: 'assets', tab: 'media', title: 'Medios' } },
   { icon: LuMusic, label: 'Audio', sheet: { kind: 'assets', tab: 'audio', title: 'Audio' } },
+  { icon: LuMic, label: 'Locución', sheet: { kind: 'tts', title: 'Texto a voz' } },
   { icon: LuType, label: 'Texto', sheet: { kind: 'assets', tab: 'text', title: 'Texto' } },
   { icon: LuLayers, label: 'Superponer', sheet: { kind: 'overlay', title: 'Superponer foto o video' } },
   { icon: LuBrain, label: 'Asistente IA', sheet: { kind: 'assets', tab: 'ai', title: 'Asistente IA' } },
@@ -677,7 +679,9 @@ function Sheet({ sheet, onClose }) {
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        {sheet.kind === 'overlay' ? (
+        {sheet.kind === 'tts' ? (
+          <TtsPanel onDone={onClose} />
+        ) : sheet.kind === 'overlay' ? (
           <OverlayPicker onDone={onClose} />
         ) : sheet.kind === 'assets' ? (
           <AssetsPanel />

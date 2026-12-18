@@ -274,6 +274,103 @@ public class HazeLlmPlugin extends Plugin {
 `,
 );
 
+// --- plugin nativo «HazeTts»: texto a voz con el motor del teléfono (funciona sin internet si hay voz instalada)
+writeFileSync(
+  join(javaDir, 'HazeTtsPlugin.java'),
+  `package ${appId};
+
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.util.Base64;
+import android.os.Bundle;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.Locale;
+
+@CapacitorPlugin(name = "HazeTts")
+public class HazeTtsPlugin extends Plugin {
+    private TextToSpeech tts;
+    private boolean ready = false;
+    private PluginCall pending;
+    private File outFile;
+
+    private void withEngine(final Runnable r, final PluginCall call) {
+        if (tts != null && ready) { r.run(); return; }
+        tts = new TextToSpeech(getContext(), status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                ready = true;
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) {}
+                    @Override public void onDone(String id) { finish(null); }
+                    @Override public void onError(String id) { finish("El motor de voz falló"); }
+                });
+                r.run();
+            } else {
+                call.reject("Este teléfono no tiene motor de texto a voz");
+            }
+        });
+    }
+
+    private synchronized void finish(String err) {
+        PluginCall c = pending;
+        pending = null;
+        if (c == null) return;
+        if (err != null) { c.reject(err); return; }
+        try {
+            FileInputStream in = new FileInputStream(outFile);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            outFile.delete();
+            JSObject r = new JSObject();
+            r.put("data", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+            c.resolve(r);
+        } catch (Exception e) {
+            c.reject(String.valueOf(e));
+        }
+    }
+
+    @PluginMethod
+    public void speak(final PluginCall call) {
+        final String text = call.getString("text", "");
+        final String lang = call.getString("lang", "es");
+        final float rate = call.getFloat("rate", 1.0f);
+        final float pitch = call.getFloat("pitch", 1.0f);
+        if (text.trim().isEmpty()) { call.reject("Escribe el texto"); return; }
+        if (pending != null) { call.reject("Ya hay una locución en curso"); return; }
+        withEngine(() -> {
+            try {
+                Locale loc = Locale.forLanguageTag(lang);
+                int r = tts.setLanguage(loc);
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    call.reject("No hay voz instalada para ese idioma (Ajustes > Idioma > Texto a voz)");
+                    return;
+                }
+                tts.setSpeechRate(rate);
+                tts.setPitch(pitch);
+                outFile = new File(getContext().getCacheDir(), "tts-" + System.currentTimeMillis() + ".wav");
+                pending = call;
+                Bundle p = new Bundle();
+                int q = tts.synthesizeToFile(text, p, outFile, "haze");
+                if (q != TextToSpeech.SUCCESS) { pending = null; call.reject("No se pudo generar la voz"); }
+            } catch (Throwable t) {
+                pending = null;
+                call.reject(String.valueOf(t));
+            }
+        }, call);
+    }
+}
+`,
+);
+
 writeFileSync(
   join(javaDir, 'MainActivity.java'),
   `package ${appId};
@@ -286,6 +383,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(GalleryPlugin.class);
         registerPlugin(HazeLlmPlugin.class);
+        registerPlugin(HazeTtsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
@@ -318,6 +416,7 @@ public class MainActivity extends BridgeActivity {
   writeFileSync(bp, b);
   const mp = join(root, 'android/app/src/main/AndroidManifest.xml');
   let m = readFileSync(mp, 'utf8');
+  if (!m.includes('TTS_SERVICE')) m = m.replace('<application', '<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application');
   if (!m.includes('libOpenCL')) m = m.replace('</application>', '    <uses-native-library android:name="libOpenCL.so" android:required="false"/>\n        <uses-native-library android:name="libvndksupport.so" android:required="false"/>\n    </application>');
   writeFileSync(mp, m);
   const nd = join(root, 'native-llm');

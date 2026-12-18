@@ -439,6 +439,7 @@ class Editor(QWidget):
         l.setContentsMargins(10, 4, 10, 4)
         for txt, tip, fn in (("✂ Dividir", "Dividir en el cabezal (S)", lambda: self.split_selected()),
                              ("⧉ Duplicar", "Duplicar clip", lambda: self.duplicate_selected()),
+                             ("🗣 Locución", "Generar una voz a partir de texto", lambda: self.text_to_speech()),
                              ("🎙 Limpiar voz", "Quitar el ruido de fondo del clip (red neuronal RNNoise)", lambda: self.clean_voice()),
                              ("🗑 Eliminar", "Eliminar clip (Supr)", lambda: self.delete_selected())):
             b = QToolButton(); b.setText(txt); b.setToolTip(tip); b.clicked.connect(fn)
@@ -778,6 +779,51 @@ class Editor(QWidget):
     def delete_selected(self):
         if self.sel:
             self.doc.delete_clip(self.sel)
+
+    def text_to_speech(self):
+        """Genera una locución con la voz del sistema y la pone como audio en el cabezal."""
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QPlainTextEdit, QSlider
+        from .. import tts
+        if not self.doc:
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Texto a voz")
+        dlg.setMinimumWidth(420)
+        lay = QVBoxLayout(dlg)
+        txt = QPlainTextEdit()
+        txt.setPlaceholderText("Escribe lo que quieres que se diga…")
+        txt.setFixedHeight(110)
+        lay.addWidget(txt)
+        lang = QComboBox()
+        for k, l in tts.LANGS:
+            lang.addItem(l, k)
+        lay.addWidget(lang)
+        rate = QSlider(Qt.Orientation.Horizontal)
+        rate.setRange(50, 200)
+        rate.setValue(100)
+        lay.addWidget(QLabel("Velocidad"))
+        lay.addWidget(rate)
+        if not tts.available():
+            lay.addWidget(QLabel("Falta el motor de voz: instala espeak-ng (sudo dnf install espeak-ng)."))
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        lay.addWidget(bb)
+        if not dlg.exec() or not txt.toPlainText().strip():
+            return
+        import tempfile
+        from ..model import media_clip
+        out = Path(tempfile.mkdtemp()) / "locucion.wav"
+        QApplication_setOverride()
+        try:
+            tts.synth(txt.toPlainText().strip(), lang.currentData(), rate.value() / 100, str(out))
+            item = storage.import_media(self.doc, str(out))
+            self.paths[item["id"]] = str(storage.media_paths(self.doc)[item["id"]])
+            self.select(self.doc.insert_clip(media_clip(item, self.t)))
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Haze Studio", "No se pudo generar la voz:\n" + str(e))
+        finally:
+            QApplication_restore()
 
     def clean_voice(self):
         """Quita el ruido de fondo del audio del clip y lo deja en una pista de audio nueva."""
