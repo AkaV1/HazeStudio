@@ -535,6 +535,66 @@ export function replaceWithSegments(id, segs) {
   return removed;
 }
 
+/** Curva de velocidad: multiplicador relativo a la velocidad del clip en cada punto de la fuente (u en 0..1). */
+export function speedAt(points, u) {
+  const p = [...points].sort((a, b) => a.t - b.t);
+  if (u <= p[0].t) return p[0].v;
+  for (let i = 1; i < p.length; i++) {
+    if (u <= p[i].t) {
+      const k = (u - p[i - 1].t) / Math.max(1e-6, p[i].t - p[i - 1].t);
+      // interpolación en escala logarítmica: 0.5x→2x pasa por 1x a mitad de camino
+      return Math.exp(Math.log(p[i - 1].v) * (1 - k) + Math.log(p[i].v) * k);
+    }
+  }
+  return p[p.length - 1].v;
+}
+
+/**
+ * Rampa de velocidad: trocea el clip en tramos cortos de la fuente y da a cada uno la velocidad de la curva.
+ * Los clips siguientes de la pista se desplazan según el cambio de duración. Se deshace con un solo paso.
+ * @returns duración nueva en segundos, o 0 si no se pudo.
+ */
+export function applySpeedRamp(id, points, steps = 16) {
+  let newDur = 0;
+  const f0 = findClip(store.getState().tracks, id);
+  if (!f0 || f0.clip.reverse || !['video', 'audio'].includes(f0.clip.type) || points.length < 2) return 0;
+  mutate((d) => {
+    const f = findClip(d.tracks, id);
+    const c = f.clip;
+    const S = c.duration * c.speed;
+    const n = Math.max(4, Math.min(steps, Math.round(c.duration / 0.12)));
+    let t = c.start;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n;
+      const sp = clamp(c.speed * speedAt(points, u), 0.1, 100);
+      const dur = S / n / sp;
+      out.push({
+        ...c,
+        id: uid('clip'),
+        start: t,
+        trimStart: c.trimStart + (S * i) / n,
+        duration: dur,
+        speed: sp,
+        keyframes: i === 0 ? c.keyframes : {},
+        transitionIn: i === 0 ? c.transitionIn : null,
+        transitionOut: i === n - 1 ? c.transitionOut : null,
+        ramp: { group: c.ramp?.group ?? c.id, i, n },
+      });
+      t += dur;
+    }
+    newDur = t - c.start;
+    const delta = newDur - c.duration;
+    const end = clipEnd(c);
+    return {
+      tracks: d.tracks.map((tr) => (tr.id !== f.track.id
+        ? tr
+        : { ...tr, clips: [...tr.clips.filter((x) => x.id !== id).map((x) => (x.start >= end - 1e-6 ? { ...x, start: x.start + delta } : x)), ...out] })),
+    };
+  });
+  return newDur;
+}
+
 /** Duplica un clip justo después del original. */
 export function duplicateClip(id) {
   const f = findClip(store.getState().tracks, id);

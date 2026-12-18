@@ -400,6 +400,47 @@ class Document:
 
         self.mutate(fn)
 
+    def apply_speed_ramp(self, cid: str, points, steps: int = 16) -> float:
+        """Trocea el clip en tramos de la fuente con la velocidad de la curva. Devuelve la duración nueva (0 si no se pudo)."""
+        from .speedramp import speed_at
+        f0 = find_clip(self.tracks, cid)
+        if not f0 or f0[0].get("reverse") or f0[0]["type"] not in ("video", "audio") or len(points) < 2:
+            return 0.0
+        res = [0.0]
+
+        def fn(d):
+            c, tr, _, _ = find_clip(d["tracks"], cid)
+            S = c["duration"] * c["speed"]
+            n = max(4, min(steps, round(c["duration"] / 0.12)))
+            t = c["start"]
+            out = []
+            for i in range(n):
+                sp = clamp(c["speed"] * speed_at(points, (i + 0.5) / n), 0.1, 100.0)
+                dur = S / n / sp
+                p = copy.deepcopy(c)
+                p.update(id=uid("clip"), start=t, trimStart=c["trimStart"] + S * i / n, duration=dur, speed=sp)
+                if i:
+                    p["keyframes"] = {}
+                    p["transitionIn"] = None
+                    p["audio"]["fadeIn"] = 0.0
+                if i != n - 1:
+                    p["transitionOut"] = None
+                    p["audio"]["fadeOut"] = 0.0
+                out.append(p)
+                t += dur
+            res[0] = t - c["start"]
+            delta = res[0] - c["duration"]
+            end = clip_end(c)
+            tr["clips"] = [x for x in tr["clips"] if x["id"] != cid]
+            for x in tr["clips"]:
+                if x["start"] >= end - 1e-6:
+                    x["start"] += delta
+            tr["clips"].extend(out)
+            tr["clips"].sort(key=lambda x: x["start"])
+
+        self.mutate(fn)
+        return res[0]
+
     def move_clip(self, cid: str, start: float, track_id: str | None = None):
         def fn(d):
             f = find_clip(d["tracks"], cid)

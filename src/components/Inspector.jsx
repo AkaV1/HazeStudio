@@ -18,6 +18,7 @@ import {
 } from '../lib/presets.js';
 import { Slider, Toggle, Select, ColorField, Segmented, Section, IconBtn } from './ui.jsx';
 import { FxTab, FxLayerEditor } from './FxInspector.jsx';
+import SpeedRamp from './SpeedRamp.jsx';
 import { getItem } from '../lib/fx/registry.js';
 
 const TAB_LABELS = {
@@ -225,6 +226,7 @@ function AudioTab({ clip }) {
 
 function SpeedTab({ clip }) {
   return (
+    <>
     <Section title="Velocidad constante">
       <Slider label="Velocidad" value={clip.speed} min={0.1} max={10} step={0.05} unit="x" hardMax={100} onChange={(v) => setClipSpeed(clip.id, v)} />
       <div className="grid grid-cols-5 gap-1.5">
@@ -243,6 +245,8 @@ function SpeedTab({ clip }) {
         Cambiar la velocidad ajusta la duración del clip. En reversa el audio se silencia mientras reproduces.
       </p>
     </Section>
+    {clip.type !== 'image' && <SpeedRamp clip={clip} />}
+    </>
   );
 }
 

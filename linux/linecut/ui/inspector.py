@@ -219,6 +219,11 @@ class Inspector(QWidget):
         lay.addStretch(1)
         return w
 
+    def _open_ramp(self):
+        from .speed_ramp import SpeedRampDialog
+        if self.ed.selected_clip():
+            SpeedRampDialog(self.ed.doc, self.cid(), self).exec()
+
     def _tab_time(self, c):
         w, lay = _page()
         if c["type"] != "text":
@@ -226,6 +231,11 @@ class Inspector(QWidget):
             sp.changed.connect(lambda v: self.ed.selected_clip() and self.ed.doc.set_speed(self.cid(), v))
             self.w["speed"] = sp
             lay.addWidget(sp)
+            if c["type"] in ("video", "audio"):
+                rb = QPushButton("Rampa de velocidad…")
+                rb.setToolTip("Velocidad variable: cámara lenta, frenazo, aceleración…")
+                rb.clicked.connect(self._open_ramp)
+                lay.addWidget(rb)
         for side, title, key in (("in", "Transición de entrada", "transitionIn"), ("out", "Transición de salida", "transitionOut")):
             if c["type"] == "audio":
                 break
