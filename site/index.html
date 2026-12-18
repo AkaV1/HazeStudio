@@ -20,9 +20,9 @@ a{color:var(--accent)}
 /* barra superior */
 .bar{background:var(--bar);color:#fff}
 .bar .wrap{display:flex;align-items:center;height:56px;gap:16px}
-.bar img{width:32px;height:32px;background:#fff;border-radius:2px;padding:2px}
+.bar img.wm{height:22px;width:auto;margin-top:-2px}.sr{position:absolute;left:-9999px}
 .bar h1{font-size:20px;font-weight:500;letter-spacing:0}
-.bar h1 small{font-size:14px;font-weight:400;opacity:.8;margin-left:6px}
+.bar h1 small{font-size:14px;font-weight:400;opacity:.8;margin-left:-8px}
 .bar nav{margin-left:auto;display:flex;gap:20px;font-size:14px}
 .bar nav a{color:#fff;text-decoration:none;opacity:.9}
 .bar nav a:hover{text-decoration:underline}
@@ -64,8 +64,8 @@ footer a{margin-right:16px}
 <body>
 
 <header class="bar"><div class="wrap">
-  <img src="logo.png" alt="">
-  <h1>Haze Studio<small>beta</small></h1>
+  <img src="wordmark.png" alt="Haze" class="wm">
+  <h1><span class="sr">Haze Studio</span><small>beta</small></h1>
   <nav><a href="#descargas">Descargas</a><a href="#incluye">Qué incluye</a><a href="#instalar">Instalar</a></nav>
 </div></header>
 
