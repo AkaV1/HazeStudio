@@ -7,13 +7,13 @@ import { ThemeButton } from '../ThemeButton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
-  LuImport, LuMusic, LuMic, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
+  LuImport, LuMusic, LuMic, LuSnowflake, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
   LuMove, LuCrop, LuPalette, LuArrowLeftRight, LuAudioLines, LuTrash2, LuCopy, LuSlidersHorizontal,
   LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions, LuBrain, LuDiamond,
 } from 'react-icons/lu';
 import {
   store, useStore, getState, undo, redo, togglePlay, seek, pause, selectClip, splitAtPlayhead, deleteSelected,
-  duplicateClip, toggleAllKeyframes, addOverlay, detachAudio, cleanVoice, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
+  duplicateClip, toggleAllKeyframes, addOverlay, detachAudio, cleanVoice, freezeFrame, findClip, setProject, trimLeft, trimRight, moveClip, setZoom, mainEnd, setClipReverse,
 } from '../../store/store.js';
 import { engine } from '../../lib/engine.js';
 import { goHome } from '../../lib/projects.js';
@@ -25,6 +25,7 @@ import { timecode, rulerLabel, clamp } from '../../lib/time.js';
 import { snapTime, rowAtClientY } from '../../lib/snap.js';
 import { allTimes, propsFor, kfIndexAt, localTime } from '../../lib/keyframes.js';
 import TtsPanel from './TtsPanel.jsx';
+import RecPanel from './RecPanel.jsx';
 import { Monitor } from '../Preview.jsx';
 import Inspector from '../Inspector.jsx';
 import { AssetsPanel } from '../AssetsPanel.jsx';
@@ -500,7 +501,8 @@ function Tool({ icon: Icon, label, onClick, danger = false, active = false }) {
 const ROOT_TOOLS = [
   { icon: LuImport, label: 'Medios', sheet: { kind: 'assets', tab: 'media', title: 'Medios' } },
   { icon: LuMusic, label: 'Audio', sheet: { kind: 'assets', tab: 'audio', title: 'Audio' } },
-  { icon: LuMic, label: 'Locución', sheet: { kind: 'tts', title: 'Texto a voz' } },
+  { icon: LuMic, label: 'Grabar voz', sheet: { kind: 'rec', title: 'Grabar voz' } },
+  { icon: LuMic, label: 'Texto a voz', sheet: { kind: 'tts', title: 'Texto a voz' } },
   { icon: LuType, label: 'Texto', sheet: { kind: 'assets', tab: 'text', title: 'Texto' } },
   { icon: LuLayers, label: 'Superponer', sheet: { kind: 'overlay', title: 'Superponer foto o video' } },
   { icon: LuBrain, label: 'Asistente IA', sheet: { kind: 'assets', tab: 'ai', title: 'Asistente IA' } },
@@ -532,6 +534,7 @@ function clipTools(clip, open) {
         { icon: LuCrop, label: 'Recortar', run: ins('crop', 'Recorte') },
         { icon: LuAudioLines, label: 'Separar audio', run: () => detachAudio() },
         { icon: LuAudioLines, label: 'Limpiar voz', run: () => cleanVoice() },
+        { icon: LuSnowflake, label: 'Congelar', run: () => freezeFrame() },
         { icon: LuLayers, label: 'Superponer', run: () => open({ kind: 'overlay', title: 'Superponer foto o video' }) },
         { icon: LuRepeat2, label: 'Invertir', run: () => setClipReverse(clip.id, !clip.reverse) },
         dup,
@@ -679,7 +682,9 @@ function Sheet({ sheet, onClose }) {
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        {sheet.kind === 'tts' ? (
+        {sheet.kind === 'rec' ? (
+          <RecPanel onDone={onClose} />
+        ) : sheet.kind === 'tts' ? (
           <TtsPanel onDone={onClose} />
         ) : sheet.kind === 'overlay' ? (
           <OverlayPicker onDone={onClose} />

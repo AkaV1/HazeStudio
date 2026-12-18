@@ -723,6 +723,38 @@ export function splitAtPlayhead() {
   splitClip(target.clip.id, s.currentTime);
 }
 
+/** Congela el fotograma del cabezal durante `dur` segundos (corta el clip y empuja lo que sigue). */
+export async function freezeFrame(dur = 2) {
+  const s = store.getState();
+  const t = s.currentTime;
+  const f = s.tracks.flatMap((tr) => tr.clips.filter((c) => c.type === 'video' && t > c.start + 0.05 && t < clipEnd(c) - 0.05).map((c) => ({ c, tr })))[0];
+  if (!f) return toast('Pon el cabezal sobre un clip de video');
+  try {
+    const [{ engine }, { importFile }] = await Promise.all([import('../lib/engine.js'), import('../lib/media.js')]);
+    const [W, H] = projectSize(s.project);
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    engine.drawTo(cv.getContext('2d'), W, H, s, t);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const id = await importFile(new File([blob], `Fotograma congelado ${t.toFixed(1)}s.png`, { type: 'image/png' }));
+    splitClip(f.c.id, t);
+    mutate((d) => {
+      const m = store.getState().media[id];
+      const still = { ...makeMediaClip(m, t), duration: dur };
+      const tracks = d.tracks.map((tr) => ({
+        ...tr,
+        clips: tr.clips.map((c) => (c.start >= t - 1e-6 && !tr.locked ? { ...c, start: c.start + dur } : c)),
+      }));
+      const placed = placeClip(tracks, still, f.tr.id);
+      return { tracks: placed.tracks };
+    });
+    toast('Fotograma congelado');
+  } catch (e) {
+    toast('No se pudo congelar el fotograma');
+  }
+}
+
 /** Mueve un clip (con cambio de pista opcional). Devuelve la posición final. */
 export function moveClip(id, start, trackId) {
   mutate((d) => {

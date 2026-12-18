@@ -439,6 +439,8 @@ class Editor(QWidget):
         l.setContentsMargins(10, 4, 10, 4)
         for txt, tip, fn in (("✂ Dividir", "Dividir en el cabezal (S)", lambda: self.split_selected()),
                              ("⧉ Duplicar", "Duplicar clip", lambda: self.duplicate_selected()),
+                             ("❄ Congelar", "Congelar el fotograma del cabezal 2 segundos", lambda: self.freeze_frame()),
+                             ("⏺ Grabar voz", "Grabar tu voz con el micrófono sobre el video (pulsa otra vez para terminar)", lambda: self.toggle_voiceover()),
                              ("🗣 Locución", "Generar una voz a partir de texto", lambda: self.text_to_speech()),
                              ("🎙 Limpiar voz", "Quitar el ruido de fondo del clip (red neuronal RNNoise)", lambda: self.clean_voice()),
                              ("🗑 Eliminar", "Eliminar clip (Supr)", lambda: self.delete_selected())):
@@ -779,6 +781,95 @@ class Editor(QWidget):
     def delete_selected(self):
         if self.sel:
             self.doc.delete_clip(self.sel)
+
+    def freeze_frame(self, dur: float = 2.0):
+        """Congela el fotograma del cabezal: corta el clip, empuja lo que sigue y mete la imagen."""
+        import tempfile
+        from PIL import Image
+        from ..model import clip_end, media_clip, project_size
+        from ..render import render_frame
+        if not self.doc or not self.provider:
+            return
+        t = self.t
+        hit = None
+        for tr in self.doc.data["tracks"]:
+            for c in tr["clips"]:
+                if c["type"] == "video" and c["start"] + 0.05 < t < clip_end(c) - 0.05:
+                    hit = c
+        if not hit:
+            QMessageBox.information(self, "Haze Studio", "Pon el cabezal sobre un clip de video.")
+            return
+        W, H = project_size(self.doc.data)
+        arr = render_frame(self.doc.data, t, W, H, self.provider)
+        png = Path(tempfile.mkdtemp()) / f"Fotograma congelado {t:.1f}s.png"
+        Image.fromarray(arr[..., :3]).save(png)
+        item = storage.import_media(self.doc, str(png))
+        self.paths[item["id"]] = str(storage.media_paths(self.doc)[item["id"]])
+        self.doc.split_clip(hit["id"], t)
+
+        def shift(d):
+            for tr in d["tracks"]:
+                if tr.get("locked"):
+                    continue
+                for c in tr["clips"]:
+                    if c["start"] >= t - 1e-6:
+                        c["start"] += dur
+
+        self.doc.mutate(shift)
+        still = media_clip(item, t)
+        still["duration"] = dur
+        self.select(self.doc.insert_clip(still))
+
+    def toggle_voiceover(self):
+        """Graba la voz del micrófono mientras el video avanza; al parar se añade como audio."""
+        from PySide6.QtCore import QBuffer, QIODevice
+        from PySide6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices
+        if getattr(self, "_rec", None):
+            src, buf, t0 = self._rec
+            self._rec = None
+            src.stop()
+            if self.playing:
+                self.stop()
+            data = bytes(buf.data())
+            buf.close()
+            if len(data) < 9600:
+                return
+            import tempfile
+            import wave
+            out = Path(tempfile.mkdtemp()) / "Locución.wav"
+            with wave.open(str(out), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(48000)
+                w.writeframes(data)
+            from ..model import media_clip
+            item = storage.import_media(self.doc, str(out))
+            self.paths[item["id"]] = str(storage.media_paths(self.doc)[item["id"]])
+            self.select(self.doc.insert_clip(media_clip(item, t0)))
+            self.set_time(t0)
+            return
+        dev = QMediaDevices.defaultAudioInput()
+        if dev.isNull():
+            QMessageBox.information(self, "Haze Studio", "No se encontró ningún micrófono.")
+            return
+        fmt = QAudioFormat()
+        fmt.setSampleRate(48000)
+        fmt.setChannelCount(1)
+        fmt.setSampleFormat(QAudioFormat.SampleFormat.Int16)
+        if not dev.isFormatSupported(fmt):
+            fmt = dev.preferredFormat()
+            fmt.setSampleFormat(QAudioFormat.SampleFormat.Int16)
+            fmt.setChannelCount(1)
+        if fmt.sampleRate() != 48000:
+            QMessageBox.information(self, "Haze Studio", f"Tu micrófono usa {fmt.sampleRate()} Hz; se necesita 48 kHz.")
+            return
+        buf = QBuffer()
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        src = QAudioSource(dev, fmt)
+        src.start(buf)
+        self._rec = (src, buf, self.t)
+        if self.doc.duration > 0:
+            self.play()
 
     def text_to_speech(self):
         """Genera una locución con la voz del sistema y la pone como audio en el cabezal."""

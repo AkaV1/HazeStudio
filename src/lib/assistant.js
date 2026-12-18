@@ -2,7 +2,7 @@
 // 1) Reglas en español (instantáneas, sin descargar nada). 2) Si hay un modelo de IA cargado, entiende frases libres.
 import {
   store, findClip, seek, undo, redo, splitAtPlayhead, deleteSelected, duplicateClip, setClipSpeed, patchGroup,
-  applyFilter, applyTransition, detachAudio, cleanVoice, addMarker, setProject, makeTextClip, insertClip, subtitleTrack, applySubtitles,
+  applyFilter, applyTransition, detachAudio, cleanVoice, freezeFrame, addMarker, setProject, makeTextClip, insertClip, subtitleTrack, applySubtitles,
   restyleSubtitles, removeSubtitles, replaceWithSegments, clipEnd,
 } from '../store/store.js';
 import { LUTS, TRANSITIONS, RATIOS } from './presets.js';
@@ -105,6 +105,7 @@ export const ACTIONS = {
     },
   },
   detach_audio: { desc: 'separar el audio del video seleccionado', run: () => { detachAudio(needClip(true).id); return 'Separé el audio'; } },
+  freeze: { desc: 'congelar el fotograma del cabezal 2 segundos', run: () => { freezeFrame(2); return 'Congelando el fotograma'; } },
   clean_voice: { desc: 'limpiar la voz / quitar el ruido de fondo del clip seleccionado', run: () => { cleanVoice(needClip(true).id); return 'Limpiando la voz, te aviso cuando esté'; } },
   marker: { desc: 'poner un marcador en la posición actual', run: () => { addMarker(store.getState().currentTime); return 'Marcador puesto'; } },
   goto: {
@@ -235,6 +236,7 @@ export function parseRules(text) {
   } else if (has('deshaz', 'deshacer')) out.push({ name: 'undo', args: {} });
   else if (has('rehaz', 'rehacer')) out.push({ name: 'redo', args: {} });
   else if (has('duplica')) out.push({ name: 'duplicate', args: {} });
+  else if (has('congela', 'congelar', 'freeze')) out.push({ name: 'freeze', args: {} });
   else if (has('ruido', 'limpia la voz', 'limpiar la voz', 'limpia el audio', 'mejora el audio', 'mejora la voz')) out.push({ name: 'clean_voice', args: {} });
   else if (has('separa') && has('audio')) out.push({ name: 'detach_audio', args: {} });
   else if (has('marcador', 'marca aqui')) out.push({ name: 'marker', args: {} });

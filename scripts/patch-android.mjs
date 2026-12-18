@@ -416,6 +416,7 @@ public class MainActivity extends BridgeActivity {
   writeFileSync(bp, b);
   const mp = join(root, 'android/app/src/main/AndroidManifest.xml');
   let m = readFileSync(mp, 'utf8');
+  if (!m.includes('RECORD_AUDIO')) m = m.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <application');
   if (!m.includes('TTS_SERVICE')) m = m.replace('<application', '<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application');
   if (!m.includes('libOpenCL')) m = m.replace('</application>', '    <uses-native-library android:name="libOpenCL.so" android:required="false"/>\n        <uses-native-library android:name="libvndksupport.so" android:required="false"/>\n    </application>');
   writeFileSync(mp, m);
