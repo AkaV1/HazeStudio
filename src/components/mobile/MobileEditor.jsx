@@ -62,7 +62,7 @@ function TopBar() {
         <ThemeButton className="h-8 w-8 bg-[#2a2a31]" size={16} round />
         <button
           onClick={openExportDialog}
-          className="flex h-8 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-bold text-white active:brightness-90"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-bold text-on-accent active:brightness-90"
         >
           <LuUpload size={15} /> Exportar
         </button>
@@ -129,11 +129,11 @@ const ROW_H = { text: 30, video: 56, audio: 36 };
 const RULER_H = 22;
 const CLIP_STYLE = {
   video: { bg: '#3a3a44', border: '#55555f' },
-  image: { bg: '#2a4d3f', border: '#3f7a62' },
-  audio: { bg: '#2f5d6b', border: '#4a8a9c' },
-  text: { bg: '#6b4e2a', border: '#a3743f' },
-  sticker: { bg: '#6a4a2a', border: '#a3743f' },
-  effect: { bg: '#733a58', border: '#ad5c88' },
+  image: { bg: '#444444', border: '#6b6b6b' },
+  audio: { bg: '#555555', border: '#7f7f7f' },
+  text: { bg: '#575757', border: '#828282' },
+  sticker: { bg: '#545454', border: '#828282' },
+  effect: { bg: '#525252', border: '#7f7f7f' },
 };
 
 function Waveform({ peaks, mediaDur, clip, width, height }) {
@@ -280,7 +280,7 @@ function MClip({ clip, track, zoom, height, pad }) {
       {allTimes(clip).map((kt) => (
         <span
           key={kt}
-          className="pointer-events-none absolute bottom-1 z-[2] h-2 w-2 -translate-x-1/2 rotate-45 border border-black/70 bg-[#ffc933]"
+          className="pointer-events-none absolute bottom-1 z-[2] h-2 w-2 -translate-x-1/2 rotate-45 border border-black/70 bg-[#ffffff]"
           style={{ left: Math.min(width - 6, Math.max(6, kt * zoom)) }}
         />
       ))}
@@ -607,7 +607,7 @@ function OverlayPicker({ onDone }) {
       />
       <button
         onClick={() => inputRef.current?.click()}
-        className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-[14px] font-semibold text-white active:brightness-90"
+        className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-[14px] font-semibold text-on-accent active:brightness-90"
       >
         <LuImport size={18} /> Elegir de la galería
       </button>
@@ -670,7 +670,7 @@ function BottomBar({ onOpenSheet }) {
 function Sheet({ sheet, onClose }) {
   const hasClip = useStore((s) => !!s.selectedId);
   return (
-    <div className={`safe-bottom safe-x flex ${(sheet.tab === 'subs' || sheet.tab === 'ai') ? 'h-[52dvh]' : 'h-[44dvh]'} shrink-0 flex-col border-t border-line bg-panel`}>
+    <div className={`anim-sheet safe-bottom safe-x flex ${(sheet.tab === 'subs' || sheet.tab === 'ai') ? 'h-[52dvh]' : 'h-[44dvh]'} shrink-0 flex-col border-t border-line bg-panel`}>
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-line/70 px-3">
         <span className="text-[13px] font-semibold">{sheet.title}</span>
         <button
@@ -679,7 +679,7 @@ function Sheet({ sheet, onClose }) {
             onClose();
           }}
           aria-label="Listo"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white active:brightness-90"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-on-accent active:brightness-90"
         >
           <LuCheck size={18} />
         </button>

@@ -23,7 +23,7 @@ function Preview({ st, active, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex h-[74px] w-[110px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-lg border bg-gradient-to-br from-[#3a3a4a] to-[#1b1b24] ${active ? 'border-accent ring-1 ring-accent' : 'border-line'}`}
+      className={`flex h-[74px] w-[110px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-lg border bg-gradient-to-br from-[#3f3f3f] to-[#1d1d1d] ${active ? 'border-accent ring-1 ring-accent' : 'border-line'}`}
     >
       <div className="flex flex-1 items-center px-1">
         <span
@@ -60,7 +60,7 @@ function Swatch({ label, value, onChange }) {
 function Toggle({ label, value, onChange }) {
   return (
     <button type="button" onClick={() => onChange(!value)} className="flex items-center gap-1.5 text-[12px] text-[#b7b7c2]">
-      <span className={`flex h-5 w-5 items-center justify-center rounded border text-[12px] ${value ? 'border-accent bg-accent text-black' : 'border-line'}`}>{value ? '✓' : ''}</span>
+      <span className={`flex h-5 w-5 items-center justify-center rounded border text-[12px] ${value ? 'border-accent bg-accent text-on-accent' : 'border-line'}`}>{value ? '✓' : ''}</span>
       {label}
     </button>
   );
@@ -331,12 +331,12 @@ export function SubtitlesPanel() {
           type="button"
           disabled={!!busy}
           onClick={generate}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-black disabled:opacity-60"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-on-accent disabled:opacity-60"
         >
           {busy ? <LuLoader className="animate-spin" size={18} /> : source === 'auto' ? <LuMic size={18} /> : <LuTextCursorInput size={18} />}
           {busy || (track ? 'Volver a generar' : 'Generar subtítulos')}
         </button>
-        {err && <p className="rounded-md border border-[#e58]/50 bg-[#e58]/10 p-2 text-[12px] leading-snug text-[#ffb3c6] select-text">{err}</p>}
+        {err && <p className="rounded-md border border-[#e58]/50 bg-[#e58]/10 p-2 text-[12px] leading-snug text-[#cccccc] select-text">{err}</p>}
         {track && (
           <div>
             <button

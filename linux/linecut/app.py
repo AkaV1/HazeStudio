@@ -8,6 +8,8 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMainWindow, QStackedWidget
 
+from .ui.anim import fade_view, install_dialog_fade
+
 from . import __version__, storage
 from .model import Document, new_project
 from .render import render_frame
@@ -68,6 +70,7 @@ class MainWindow(QMainWindow):
     def edit(self, doc: Document):
         self.editor.open_doc(doc)
         self.stack.setCurrentWidget(self.editor)
+        fade_view(self.editor)
 
     def save(self):
         d = self.editor.doc
@@ -83,6 +86,7 @@ class MainWindow(QMainWindow):
             self.editor.close_doc()
             self.editor.doc = None
         self.stack.setCurrentWidget(self.home)
+        fade_view(self.home)
         self.home.reload()
 
     def _save_thumb(self):
@@ -132,6 +136,7 @@ class MainWindow(QMainWindow):
 
 def make_app(argv) -> QApplication:
     app = QApplication(argv)
+    install_dialog_fade()
     app.setApplicationName("Haze Studio")
     app.setApplicationVersion(__version__)
     app.setDesktopFileName("linecut")

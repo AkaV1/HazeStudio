@@ -13,8 +13,8 @@ export default function HistoryPanel() {
   const idx = past.length;
   const rows = states.map((st, i) => ({ i, label: describeChange(i ? states[i - 1] : null, st) }));
   return (
-    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => store.setState({ historyOpen: false })}>
-      <div className="flex max-h-[80vh] w-full max-w-sm flex-col rounded-t-2xl border border-line bg-panel sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="anim-fade fixed inset-0 z-[140] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => store.setState({ historyOpen: false })}>
+      <div className="anim-pop flex max-h-[80vh] w-full max-w-sm flex-col rounded-t-2xl border border-line bg-panel sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <LuHistory size={18} />
           <b className="flex-1 text-[14px]">Historial de acciones</b>

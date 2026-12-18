@@ -11,9 +11,9 @@ function ThemeDialog({ onClose }) {
     saveTheme(n);
   };
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+    <div className="anim-fade fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div
-        className="safe-bottom max-h-[85dvh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl border border-line bg-panel p-4 sm:rounded-2xl"
+        className="anim-pop safe-bottom max-h-[85dvh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl border border-line bg-panel p-4 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -101,7 +101,7 @@ function ThemeDialog({ onClose }) {
             </button>
           )}
         </div>
-        {err && <div className="mt-1 text-[11px] text-[#ff8a95]">{err}</div>}
+        {err && <div className="mt-1 text-[11px] text-[#b7b7b7]">{err}</div>}
         {t.img && hasBgImage() && (
           <label className="mt-2 flex items-center gap-2 text-[12px] text-[#b7b7c2]">
             <span className="w-[96px] shrink-0">Oscurecer</span>

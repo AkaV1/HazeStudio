@@ -56,7 +56,7 @@ export default function RecPanel({ onDone }) {
         type="button"
         onClick={rec ? stop : start}
         disabled={!canRecord()}
-        className={`flex h-16 w-16 items-center justify-center rounded-full text-white active:scale-95 ${rec ? 'bg-[#e5333f]' : 'bg-accent'}`}
+        className={`flex h-16 w-16 items-center justify-center rounded-full text-on-accent active:scale-95 ${rec ? 'bg-[#e5333f]' : 'bg-accent'}`}
         aria-label={rec ? 'Detener' : 'Grabar'}
       >
         {rec ? <LuSquare size={24} /> : <LuMic size={28} />}

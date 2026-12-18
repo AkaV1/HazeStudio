@@ -115,7 +115,7 @@ function Card({ item, fav, onOpen, onFav }) {
       )}
       <button
         onClick={(e) => { e.stopPropagation(); onFav(); }}
-        className={`absolute right-1 top-1 rounded-full bg-black/50 p-1 ${fav ? 'text-[#ffd34d]' : 'text-white/70'}`}
+        className={`absolute right-1 top-1 rounded-full bg-black/50 p-1 ${fav ? 'text-[#ffffff]' : 'text-white/70'}`}
         title="Favorito"
       >
         <LuStar size={12} fill={fav ? 'currentColor' : 'none'} />
@@ -176,28 +176,28 @@ function Detail({ item, onClose }) {
         <button onClick={() => setVals(defaults(item))} className="flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[12px] text-[#c4c4cd]"><LuRotateCcw size={14} /> Restablecer</button>
         {(kind === 'fx' || kind === 'filter') && (
           <>
-            <button onClick={() => needClip() && addClipFx(kind, item.id, null, vals) && toast('Aplicado al clip')} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-white"><LuWandSparkles size={14} /> Aplicar al clip</button>
+            <button onClick={() => needClip() && addClipFx(kind, item.id, null, vals) && toast('Aplicado al clip')} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-on-accent"><LuWandSparkles size={14} /> Aplicar al clip</button>
             <button onClick={() => addFxLayer(kind, item.id, { params: vals })} className="flex items-center gap-1 rounded-lg border border-accent/60 px-3 py-2 text-[12px] text-accent"><LuLayers size={14} /> Como capa</button>
           </>
         )}
         {kind === 'particles' && (
-          <button onClick={() => addFxLayer('particles', item.id, { params: vals })} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-white"><LuLayers size={14} /> Añadir como capa</button>
+          <button onClick={() => addFxLayer('particles', item.id, { params: vals })} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-on-accent"><LuLayers size={14} /> Añadir como capa</button>
         )}
         {kind === 'transition' && ['in', 'out'].map((s) => (
-          <button key={s} onClick={() => needClip() && (applyTransitionFull(item.id, s, vals, dur), toast(s === 'in' ? 'Transición de entrada aplicada' : 'Transición de salida aplicada'))} className={`flex flex-1 items-center justify-center rounded-lg px-3 py-2 text-[12.5px] font-semibold ${s === 'in' ? 'bg-accent text-white' : 'border border-accent/60 text-accent'}`}>
+          <button key={s} onClick={() => needClip() && (applyTransitionFull(item.id, s, vals, dur), toast(s === 'in' ? 'Transición de entrada aplicada' : 'Transición de salida aplicada'))} className={`flex flex-1 items-center justify-center rounded-lg px-3 py-2 text-[12.5px] font-semibold ${s === 'in' ? 'bg-accent text-on-accent' : 'border border-accent/60 text-accent'}`}>
             {s === 'in' ? 'Aplicar a la entrada' : 'Aplicar a la salida'}
           </button>
         ))}
         {kind === 'anim' && slots.map((s) => (
-          <button key={s} onClick={() => needClip() && (setAnim(null, s, item.id, { p: vals, duration: dur }), toast(`Animación de ${slotLabel[s].toLowerCase()} aplicada`))} className="flex flex-1 items-center justify-center rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-white first:bg-accent [&:nth-child(n+4)]:bg-transparent">
+          <button key={s} onClick={() => needClip() && (setAnim(null, s, item.id, { p: vals, duration: dur }), toast(`Animación de ${slotLabel[s].toLowerCase()} aplicada`))} className="flex flex-1 items-center justify-center rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-on-accent first:bg-accent [&:nth-child(n+4)]:bg-transparent">
             {slotLabel[s]}
           </button>
         ))}
         {kind === 'text' && (
-          <button onClick={() => needClip() && (setTextFx(null, item.id, { p: vals }), toast('Efecto de texto aplicado'))} className="flex flex-1 items-center justify-center rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-white">Aplicar al texto</button>
+          <button onClick={() => needClip() && (setTextFx(null, item.id, { p: vals }), toast('Efecto de texto aplicado'))} className="flex flex-1 items-center justify-center rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-on-accent">Aplicar al texto</button>
         )}
         {kind === 'audio' && (
-          <button onClick={() => needClip() && addAudioFx(item.id, null, vals) && toast('Efecto de audio aplicado')} className="flex flex-1 items-center justify-center rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-white">Aplicar al clip</button>
+          <button onClick={() => needClip() && addAudioFx(item.id, null, vals) && toast('Efecto de audio aplicado')} className="flex flex-1 items-center justify-center rounded-lg bg-accent px-3 py-2 text-[12.5px] font-semibold text-on-accent">Aplicar al clip</button>
         )}
       </div>
     </div>
@@ -227,11 +227,11 @@ export function FxLibrary() {
         <div className="flex items-center gap-2 rounded-lg border border-line bg-app px-2">
           <LuSearch size={15} className="text-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre…" className="h-8 min-w-0 flex-1 bg-transparent text-[12.5px] outline-none" />
-          <button onClick={() => setOnlyFav((v) => !v)} className={`p-1 ${onlyFav ? 'text-[#ffd34d]' : 'text-muted'}`} title="Solo favoritos"><LuStar size={16} fill={onlyFav ? 'currentColor' : 'none'} /></button>
+          <button onClick={() => setOnlyFav((v) => !v)} className={`p-1 ${onlyFav ? 'text-[#ffffff]' : 'text-muted'}`} title="Solo favoritos"><LuStar size={16} fill={onlyFav ? 'currentColor' : 'none'} /></button>
         </div>
         <div className="flex gap-1 overflow-x-auto pb-0.5">
           {FX_TYPES.map((t) => (
-            <button key={t.id} onClick={() => { setType(t.id); setCat('all'); }} className={`shrink-0 rounded-full px-3 py-1 text-[12px] ${type === t.id ? 'bg-accent text-white' : 'bg-panel2 text-[#b7b7c2]'}`}>{t.label}</button>
+            <button key={t.id} onClick={() => { setType(t.id); setCat('all'); }} className={`shrink-0 rounded-full px-3 py-1 text-[12px] ${type === t.id ? 'bg-accent text-on-accent' : 'bg-panel2 text-[#b7b7c2]'}`}>{t.label}</button>
           ))}
         </div>
         {cat0.cats.length > 0 && (

@@ -75,6 +75,6 @@ class TutorialDialog(QDialog):
     def _upd(self):
         i, n = self.stack.currentIndex(), self.stack.count()
         self.dots.setText(" ".join("●" if k == i else "○" for k in range(n)))
-        self.dots.setStyleSheet("color:#f2323f;letter-spacing:2px;")
+        self.dots.setStyleSheet("color:#ffffff;letter-spacing:2px;")
         self.prev.setEnabled(i > 0)
         self.next.setText("Empezar" if i == n - 1 else "Siguiente")

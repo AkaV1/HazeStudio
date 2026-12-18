@@ -27,7 +27,7 @@ const Frame = ({ children, className = '' }) => (
   </div>
 );
 
-const Bar = ({ w, color = '#5a2530', border = '#a03d4d', left = 0, children, h = 22 }) => (
+const Bar = ({ w, color = '#393939', border = '#616161', left = 0, children, h = 22 }) => (
   <div
     className="absolute flex items-center overflow-hidden rounded-md border px-1.5 text-[9px] text-white"
     style={{ width: w, left, height: h, background: color, borderColor: border }}
@@ -62,10 +62,10 @@ const ArtImport = () => (
         <LuPlus size={18} className="text-accent" /> Importar medios
       </div>
       <div className="flex gap-2">
-        {['#7a2a35', '#2a4d3f', '#4d3a73'].map((c, i) => (
+        {['#474747', '#444444', '#4a4a4a'].map((c, i) => (
           <div key={c} className="relative h-[52px] flex-1 rounded-md" style={{ background: c }}>
             <LuFilm size={14} className="absolute left-1 top-1 text-white/60" />
-            {i === 0 && <span className="absolute bottom-1 right-1 rounded-full bg-accent p-0.5 text-white"><LuPlus size={10} /></span>}
+            {i === 0 && <span className="absolute bottom-1 right-1 rounded-full bg-accent p-0.5 text-on-accent"><LuPlus size={10} /></span>}
           </div>
         ))}
       </div>
@@ -79,10 +79,10 @@ const ArtTimeline = () => (
     <div className="relative h-full">
       <div className="absolute left-0 right-0 top-0 flex justify-between text-[8px] text-muted"><span>0s</span><span>2s</span><span>4s</span><span>6s</span></div>
       <div className="absolute left-0 top-6 text-[9px] text-muted">T</div>
-      <Bar w={90} left={30} color="#4d3a73" border="#7459ad" h={20}>Texto</Bar>
+      <Bar w={90} left={30} color="#4a4a4a" border="#707070" h={20}>Texto</Bar>
       <div className="absolute top-[58px]"><Bar w={120} left={0} h={34}>Video 1</Bar></div>
-      <div className="absolute top-[58px]"><Bar w={80} left={124} color="#2a4d3f" border="#3f7a62" h={34}>Foto</Bar></div>
-      <div className="absolute top-[104px]"><Bar w={170} left={0} color="#5e5018" border="#a8922e" h={26}>♪ Música</Bar></div>
+      <div className="absolute top-[58px]"><Bar w={80} left={124} color="#444444" border="#6b6b6b" h={34}>Foto</Bar></div>
+      <div className="absolute top-[104px]"><Bar w={170} left={0} color="#525252" border="#949494" h={26}>♪ Música</Bar></div>
       <Playhead x={96} />
     </div>
     <Finger className="right-6 top-12" />
@@ -94,7 +94,7 @@ const ArtEdit = () => (
     <div className="relative h-full">
       <div className="absolute top-[34px]">
         <Bar w={110} left={20} h={44}>Clip</Bar>
-        <Bar w={95} left={134} h={44} color="#5a2530">Clip</Bar>
+        <Bar w={95} left={134} h={44} color="#393939">Clip</Bar>
       </div>
       <div className="absolute left-[16px] top-[32px] flex h-[48px] w-3 items-center justify-center rounded-l bg-accent"><span className="h-5 w-[2px] bg-white/70" /></div>
       <Playhead x={131} />
@@ -146,12 +146,12 @@ const ArtProps = () => (
 const ArtKeyframes = () => (
   <Frame>
     <div className="relative h-full">
-      <div className="absolute left-2 top-1 flex h-14 w-14 items-center justify-center rounded-md bg-[#5a2530] text-[9px] text-white">100%</div>
-      <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded bg-[#5a2530] text-[8px] text-white">50%</div>
+      <div className="absolute left-2 top-1 flex h-14 w-14 items-center justify-center rounded-md bg-[#393939] text-[9px] text-white">100%</div>
+      <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded bg-[#393939] text-[8px] text-white">50%</div>
       <svg className="absolute left-16 top-6" width="150" height="30"><path d="M2 20 C 50 20, 80 5, 140 12" stroke="var(--color-accent)" strokeWidth="2" fill="none" strokeDasharray="4 4" /></svg>
-      <div className="absolute bottom-5 left-2 right-2 h-[26px] rounded-md border border-[#a03d4d] bg-[#5a2530]" />
-      <LuDiamond size={15} className="absolute bottom-[34px] left-7 fill-[#ffc933] text-[#ffc933]" />
-      <LuDiamond size={15} className="absolute bottom-[34px] right-12 fill-[#ffc933] text-[#ffc933]" />
+      <div className="absolute bottom-5 left-2 right-2 h-[26px] rounded-md border border-[#616161] bg-[#393939]" />
+      <LuDiamond size={15} className="absolute bottom-[34px] left-7 fill-[#ffffff] text-[#ffffff]" />
+      <LuDiamond size={15} className="absolute bottom-[34px] right-12 fill-[#ffffff] text-[#ffffff]" />
       <div className="absolute bottom-0 left-2 text-[9px] text-muted">0s</div>
       <div className="absolute bottom-0 right-8 text-[9px] text-muted">2s</div>
     </div>
@@ -161,17 +161,17 @@ const ArtKeyframes = () => (
 const ArtExport = () => (
   <Frame className="flex items-center justify-center gap-4">
     <div className="flex flex-col items-center gap-1.5 text-[10px] text-[#c9c9d2]">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#5e5018]"><LuMusic size={22} /></div>
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#525252]"><LuMusic size={22} /></div>
       Audio
     </div>
     <LuChevronRight className="text-muted" />
     <div className="flex flex-col items-center gap-1.5 text-[10px] text-[#c9c9d2]">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-white"><LuDownload size={22} /></div>
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-on-accent"><LuDownload size={22} /></div>
       Exportar
     </div>
     <LuChevronRight className="text-muted" />
     <div className="flex flex-col items-center gap-1.5 text-[10px] text-[#c9c9d2]">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2a4d3f]"><LuFilm size={22} /></div>
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#444444]"><LuFilm size={22} /></div>
       Galería
     </div>
   </Frame>
@@ -240,8 +240,8 @@ export default function Tutorial({ onClose }) {
   });
 
   return (
-    <div className="safe-top safe-bottom fixed inset-0 z-[500] flex items-center justify-center bg-black/80 p-3">
-      <div className="flex max-h-full w-full max-w-[400px] flex-col rounded-2xl border border-line bg-panel shadow-2xl">
+    <div className="anim-fade safe-top safe-bottom fixed inset-0 z-[500] flex items-center justify-center bg-black/80 p-3">
+      <div className="anim-pop flex max-h-full w-full max-w-[400px] flex-col rounded-2xl border border-line bg-panel shadow-2xl">
         <div className="flex items-center justify-between px-4 pt-3">
           <span className="text-[11px] text-muted">
             {i + 1} / {SLIDES.length}
@@ -276,7 +276,7 @@ export default function Tutorial({ onClose }) {
           </button>
           <button
             onClick={() => (last ? close() : setI(i + 1))}
-            className="flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-accent text-[14px] font-semibold text-white hover:brightness-110"
+            className="flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-accent text-[14px] font-semibold text-on-accent hover:brightness-110"
           >
             {last ? '¡Empezar a editar!' : 'Siguiente'}
             {!last && <LuChevronRight size={16} />}

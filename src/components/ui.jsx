@@ -55,8 +55,8 @@ export function KfDiamond({ state = 'off', onClick, size = 14, title }) {
       <svg width={size} height={size} viewBox="0 0 14 14">
         <path
           d="M7 1.2 12.8 7 7 12.8 1.2 7z"
-          fill={on ? '#ffc933' : 'none'}
-          stroke={on || near ? '#ffc933' : '#7a7a86'}
+          fill={on ? '#ffffff' : 'none'}
+          stroke={on || near ? '#ffffff' : '#7a7a86'}
           strokeWidth="1.5"
           strokeLinejoin="round"
         />
@@ -201,7 +201,7 @@ export function Dropdown({ trigger, children, align = 'left', className = '' }) 
       <div onClick={() => setOpen((o) => !o)}>{trigger(open)}</div>
       {open && (
         <div
-          className={`absolute z-[80] mt-1 min-w-[150px] rounded-lg border border-line bg-panel2 py-1 shadow-2xl ${
+          className={`anim-pop absolute z-[80] mt-1 min-w-[150px] rounded-lg border border-line bg-panel2 py-1 shadow-2xl ${
             align === 'right' ? 'right-0' : align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0'
           }`}
           onClick={() => setOpen(false)}

@@ -115,7 +115,7 @@ export function AssistantPanel() {
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-2">
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.who === 'me' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-[13px] leading-snug ${m.who === 'me' ? 'bg-accent text-black' : 'bg-panel2 text-[#e8e8ee]'}`}>
+            <div className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-[13px] leading-snug ${m.who === 'me' ? 'bg-accent text-on-accent' : 'bg-panel2 text-[#e8e8ee]'}`}>
               {m.text}
             </div>
           </div>
@@ -141,7 +141,7 @@ export function AssistantPanel() {
           placeholder="Habla conmigo o pídeme algo…"
           className="h-9 min-w-0 flex-1 rounded-full border border-line bg-app px-3 text-[14px] outline-none focus:border-accent"
         />
-        <button onClick={() => send()} disabled={!!busy || !text.trim()} aria-label="Enviar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-black disabled:opacity-40">
+        <button onClick={() => send()} disabled={!!busy || !text.trim()} aria-label="Enviar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40">
           <LuSend size={16} />
         </button>
       </div>

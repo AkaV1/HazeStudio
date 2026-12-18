@@ -40,8 +40,8 @@ export default function ExportDialog() {
   const k = project.res / Math.min(bw, bh);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 safe-top safe-bottom">
-      <div className="w-full max-w-[420px] rounded-2xl border border-line bg-panel p-5 shadow-2xl">
+    <div className="anim-fade fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 safe-top safe-bottom">
+      <div className="anim-pop w-full max-w-[420px] rounded-2xl border border-line bg-panel p-5 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold">Exportar video</h2>
           {ex.phase !== 'running' && (
@@ -76,7 +76,7 @@ export default function ExportDialog() {
             </div>
             <button
               onClick={() => startExport()}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-white hover:brightness-110"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-on-accent hover:brightness-110"
             >
               <LuDownload size={16} /> Iniciar exportación
             </button>
@@ -143,7 +143,7 @@ export default function ExportDialog() {
                   setMsg(`No se pudo guardar: ${e?.message || e}`);
                 }
               }}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-white hover:brightness-110"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-on-accent hover:brightness-110"
             >
               <LuDownload size={16} /> {isNative ? 'Compartir' : isDesktop ? 'Guardar como…' : 'Descargar'}
             </button>

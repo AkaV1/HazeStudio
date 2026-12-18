@@ -98,7 +98,7 @@ function Toast() {
   const msg = useStore((s) => s.toast);
   if (!msg) return null;
   return (
-    <div className="pointer-events-none fixed bottom-20 left-1/2 z-[150] -translate-x-1/2 rounded-full bg-[#2b2b33] px-4 py-2 text-[13px] shadow-xl ring-1 ring-white/10">
+    <div className="anim-pop pointer-events-none fixed bottom-20 left-1/2 z-[150] -translate-x-1/2 rounded-full bg-[#2b2b33] px-4 py-2 text-[13px] shadow-xl ring-1 ring-white/10">
       {msg}
     </div>
   );
@@ -153,7 +153,7 @@ function PanelBody({ className = '' }) {
   const panel = useStore((s) => s.panel);
   if (!panel) return null;
   return (
-    <div className={`relative flex min-h-0 flex-col border-t border-line bg-panel ${className}`}>
+    <div className={`anim-sheet relative flex min-h-0 flex-col border-t border-line bg-panel ${className}`}>
       <button
         onClick={() => {
           stopPreview();
@@ -250,7 +250,7 @@ export default function App() {
 
   return (
     <div className="h-full w-full bg-app text-[#e8e8ee]">
-      {view === 'editor' ? <Editor /> : <Home />}
+      <div key={view} className="anim-view h-full">{view === 'editor' ? <Editor /> : <Home />}</div>
       <DragGhost />
       <Toast />
       <ExportDialog />

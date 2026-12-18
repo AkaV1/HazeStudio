@@ -19,10 +19,8 @@ export default function Header() {
       <div className="flex h-12 items-center gap-2 px-2 sm:px-3">
         <IconBtn icon={LuChevronLeft} title="Mis proyectos" onClick={goHome} className="h-8 w-8" />
         <div className="flex items-center gap-2">
-          <img src="logo.png" alt="Haze Studio" className="h-8 w-8 rounded-lg" draggable={false} />
-          <span className="hidden text-[15px] font-bold tracking-tight sm:inline">
-            Haze <span className="text-brand">Studio</span>
-          </span>
+          <img src="wordmark.png" alt="Haze" className="h-5 w-auto" draggable={false} />
+          <span className="hidden sm:inline"><span className="rounded-md bg-[#b000ff] px-1.5 py-px text-[10px] font-bold leading-4 text-white">Beta</span></span>
         </div>
 
         <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
@@ -76,7 +74,7 @@ export default function Header() {
 
         <button
           onClick={openExportDialog}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-semibold text-white hover:brightness-110 active:brightness-95"
+          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-semibold text-on-accent hover:brightness-110 active:brightness-95"
         >
           <LuDownload size={15} />
           <span>Exportar</span>

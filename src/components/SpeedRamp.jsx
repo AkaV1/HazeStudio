@@ -83,7 +83,7 @@ export default function SpeedRamp({ clip }) {
           const d = applySpeedRamp(clip.id, pts);
           toast(d ? `Rampa aplicada (${d.toFixed(1)} s). Se deshace con un paso.` : 'No se pudo aplicar la rampa a este clip');
         }}
-        className="h-8 rounded bg-accent px-3 text-[12.5px] font-medium text-black disabled:opacity-40"
+        className="h-8 rounded bg-accent px-3 text-[12.5px] font-medium text-on-accent disabled:opacity-40"
       >
         Aplicar rampa
       </button>

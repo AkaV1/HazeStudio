@@ -1,9 +1,10 @@
 // Personalización de colores de la app (se guarda en este dispositivo).
 import { getPref, putPref, deletePref } from './db.js';
 
-const KEY = 'linecut_theme_v1';
+const KEY = 'linecut_theme_v2';
 
 export const ACCENTS = [
+  { id: 'blanco', label: 'Blanco', color: '#ffffff' },
   { id: 'rojo', label: 'Rojo', color: '#f2323f' },
   { id: 'naranja', label: 'Naranja', color: '#ff7a1a' },
   { id: 'amarillo', label: 'Amarillo', color: '#ffc933' },
@@ -17,14 +18,14 @@ export const ACCENTS = [
 
 export const BACKGROUNDS = [
   { id: 'oscuro', label: 'Oscuro', app: '#121214', panel: '#1e1e24', panel2: '#25252b', line: '#2d2d35', hdr: '#16161a' },
-  { id: 'negro', label: 'Negro', app: '#000000', panel: '#0d0d10', panel2: '#16161a', line: '#26262c', hdr: '#050506' },
+  { id: 'negro', label: 'Negro', app: '#000000', panel: '#101010', panel2: '#1a1a1a', line: '#2c2c2c', hdr: '#000000' },
   { id: 'grafito', label: 'Grafito', app: '#1c1c20', panel: '#2a2a30', panel2: '#33333a', line: '#3d3d45', hdr: '#232327' },
   { id: 'noche', label: 'Azul noche', app: '#0e1320', panel: '#171e30', panel2: '#1e2740', line: '#2a3552', hdr: '#111827' },
   { id: 'bosque', label: 'Bosque', app: '#0f1512', panel: '#18211c', panel2: '#1f2b24', line: '#2b3a31', hdr: '#121a16' },
   { id: 'vino', label: 'Vino', app: '#160f13', panel: '#241920', panel2: '#2d202a', line: '#3b2a35', hdr: '#1b1217' },
 ];
 
-export const DEFAULT_THEME = { accent: '#f2323f', bg: 'oscuro', img: false, dim: 70 };
+export const DEFAULT_THEME = { accent: '#ffffff', bg: 'negro', img: false, dim: 70 };
 
 function hex2rgb(h) {
   const n = parseInt(h.replace('#', ''), 16);
@@ -105,6 +106,8 @@ export function applyTheme(t) {
   set('line', bg.line);
   set('hdr', bg.hdr);
   set('accent', t.accent);
+  const [r, g, b] = hex2rgb(t.accent);
+  set('on-accent', 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#000000' : '#ffffff');
   set('accent2', rgb2hex(mix(t.accent, '#ffffff', 0.35)));
   set('brand', rgb2hex(mix(t.accent, '#000000', 0.08)));
   // la barra de estado del navegador / PWA

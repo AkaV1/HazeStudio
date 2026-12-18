@@ -8,35 +8,35 @@ from PySide6.QtGui import QImage, QPainter, QPixmap
 
 from ..util import data_dir
 
-ACCENTS = [("Rojo", "#f2323f"), ("Naranja", "#ff7a1a"), ("Amarillo", "#ffc933"), ("Verde", "#22c55e"), ("Cian", "#17c3d6"),
+ACCENTS = [("Blanco", "#ffffff"), ("Rojo", "#f2323f"), ("Naranja", "#ff7a1a"), ("Amarillo", "#ffc933"), ("Verde", "#22c55e"), ("Cian", "#17c3d6"),
            ("Azul", "#3b82f6"), ("Violeta", "#8b5cf6"), ("Rosa", "#ec4899"), ("Plata", "#7b84a0")]
 BACKGROUNDS = {
     "oscuro": ("Oscuro", "#121214", "#1e1e24", "#25252b", "#2d2d35"),
-    "negro": ("Negro", "#000000", "#0d0d10", "#16161a", "#26262c"),
+    "negro": ("Negro", "#000000", "#101010", "#1a1a1a", "#2c2c2c"),
     "grafito": ("Grafito", "#1c1c20", "#2a2a30", "#33333a", "#3d3d45"),
     "noche": ("Azul noche", "#0e1320", "#171e30", "#1e2740", "#2a3552"),
     "bosque": ("Bosque", "#0f1512", "#18211c", "#1f2b24", "#2b3a31"),
     "vino": ("Vino", "#160f13", "#241920", "#2d202a", "#3b2a35"),
 }
-DEFAULT = {"accent": "#f2323f", "bg": "oscuro", "img": False, "dim": 70}
+DEFAULT = {"accent": "#ffffff", "bg": "negro", "img": False, "dim": 70}
 
 # Valores vigentes (los reasigna apply_theme; el resto de módulos leen T.ACCENT, T.PANEL…)
-ACCENT = "#f2323f"
-ACCENT_HOVER = "#ff4d58"
-BG = "#121214"
-PANEL = "#1e1e24"
-PANEL2 = "#25252b"
-LINE = "#2d2d35"
+ACCENT = "#ffffff"
+ACCENT_HOVER = "#e6e6e6"
+BG = "#000000"
+PANEL = "#101010"
+PANEL2 = "#1a1a1a"
+LINE = "#2c2c2c"
 MUTED = "#8b8b97"
 TEXT = "#e8e8ee"
 HAS_IMAGE = False
 
 CLIP_COLORS = {
-    "video": ("#5a2530", "#a03d4d"),
-    "image": ("#2a4d3f", "#3f7a62"),
-    "audio": ("#5e5018", "#a8922e"),
-    "text": ("#4d3a73", "#7459ad"),
-    "effect": ("#1f4a5c", "#3b8fb0"),
+    "video": ("#393939", "#616161"),
+    "image": ("#444444", "#6b6b6b"),
+    "audio": ("#525252", "#949494"),
+    "text": ("#4a4a4a", "#707070"),
+    "effect": ("#505050", "#7f7f7f"),
 }
 
 _theme = dict(DEFAULT)
@@ -64,7 +64,7 @@ def bg_image_path():
 
 def load() -> dict:
     try:
-        t = {**DEFAULT, **json.loads((data_dir() / "theme.json").read_text())}
+        t = {**DEFAULT, **json.loads((data_dir() / "theme2.json").read_text())}
     except Exception:
         t = dict(DEFAULT)
     if t["bg"] not in BACKGROUNDS:
@@ -78,7 +78,7 @@ def current() -> dict:
 
 def save(t: dict):
     try:
-        (data_dir() / "theme.json").write_text(json.dumps(t))
+        (data_dir() / "theme2.json").write_text(json.dumps(t))
     except OSError:
         pass
 

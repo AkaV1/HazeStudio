@@ -20,12 +20,12 @@ const RULER_H = 26;
 const ROW_H = { text: 34, video: 56, audio: 42 };
 
 const CLIP_STYLE = {
-  video: { bg: '#5a2530', border: '#a03d4d' },
-  image: { bg: '#2a4d3f', border: '#3f7a62' },
-  audio: { bg: '#5e5018', border: '#a8922e' },
-  text: { bg: '#4d3a73', border: '#7459ad' },
-  sticker: { bg: '#6a4a2a', border: '#a3743f' },
-  effect: { bg: '#733a58', border: '#ad5c88' },
+  video: { bg: '#393939', border: '#616161' },
+  image: { bg: '#444444', border: '#6b6b6b' },
+  audio: { bg: '#525252', border: '#949494' },
+  text: { bg: '#4a4a4a', border: '#707070' },
+  sticker: { bg: '#545454', border: '#828282' },
+  effect: { bg: '#525252', border: '#7f7f7f' },
 };
 
 // ----------------------------------------------------------------- forma de onda
@@ -187,7 +187,7 @@ function ClipBlock({ clip, track, top, height }) {
         width,
         height: height - 4,
         background: st.bg,
-        borderColor: selected ? '#ff4d58' : st.border,
+        borderColor: selected ? '#ffffff' : st.border,
         borderWidth: selected ? 2 : 1,
         boxShadow: selected ? '0 0 0 1px rgba(255,77,88,0.35)' : undefined,
         touchAction: selected ? 'none' : 'pan-x pan-y',
@@ -198,7 +198,7 @@ function ClipBlock({ clip, track, top, height }) {
       {allTimes(clip).map((kt) => (
         <span
           key={kt}
-          className="pointer-events-none absolute bottom-1 z-[2] h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-black/70 bg-[#ffc933]"
+          className="pointer-events-none absolute bottom-1 z-[2] h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-black/70 bg-[#ffffff]"
           style={{ left: Math.min(width - 6, Math.max(6, kt * zoom)) }}
         />
       ))}
@@ -316,7 +316,7 @@ function Ruler({ contentW }) {
         </div>
       ))}
       {markers.map((m) => (
-        <div key={m} className="pointer-events-none absolute bottom-0 -translate-x-1/2 text-[#ffb020]" style={{ left: m * zoom }}>
+        <div key={m} className="pointer-events-none absolute bottom-0 -translate-x-1/2 text-[#ffffff]" style={{ left: m * zoom }}>
           <LuFlag size={11} fill="currentColor" />
         </div>
       ))}

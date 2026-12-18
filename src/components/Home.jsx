@@ -25,9 +25,9 @@ const fmtBytes = (n) =>
 
 function Modal({ title, children, onClose }) {
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4" onPointerDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4" onPointerDown={onClose}>
       <div
-        className="w-full max-w-sm rounded-xl border border-line bg-panel p-4 shadow-2xl"
+        className="anim-pop w-full max-w-sm rounded-xl border border-line bg-panel p-4 shadow-2xl"
         onPointerDown={(e) => e.stopPropagation()}
       >
         <h3 className="mb-3 text-[15px] font-semibold">{title}</h3>
@@ -37,10 +37,10 @@ function Modal({ title, children, onClose }) {
   );
 }
 
-function Card({ p, onOpen, onRename, onDuplicate, onDelete }) {
+function Card({ idx = 0, p, onOpen, onRename, onDuplicate, onDelete }) {
   const aspect = { '16:9': '16/9', '9:16': '9/16', '1:1': '1/1', '4:3': '4/3' }[p.ratio] ?? '16/9';
   return (
-    <div className="group relative rounded-xl border border-line bg-panel transition-colors hover:border-white/20">
+    <div style={{ '--i': idx }} className="anim-item group relative rounded-xl border border-line bg-panel transition-colors hover:border-white/20">
       <button onClick={() => onOpen(p.id)} className="block w-full text-left">
         <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-t-xl bg-[#0b0b0d]">
           {p.thumb ? (
@@ -127,10 +127,8 @@ export default function Home() {
     <div className="flex h-full flex-col bg-app">
       <header className="safe-top safe-x shrink-0 border-b border-line bg-hdr">
         <div className="flex h-14 items-center gap-2.5 px-4">
-          <img src="logo.png" alt="Haze Studio" className="h-9 w-9 rounded-lg" draggable={false} />
-          <span className="text-[18px] font-bold tracking-tight">
-            Haze <span className="text-brand">Studio</span>
-          </span>
+          <img src="wordmark.png" alt="Haze" className="h-6 w-auto" draggable={false} />
+          <span className="rounded-md bg-[#b000ff] px-1.5 py-px text-[10px] font-bold leading-4 text-white">Beta</span>
           <div className="flex-1" />
           <ThemeButton className="h-9 w-9" />
           <button
@@ -144,7 +142,7 @@ export default function Home() {
           <button
             onClick={create}
             disabled={busy}
-            className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3.5 max-sm:hidden text-[13.5px] font-semibold text-white hover:brightness-110 active:brightness-95 disabled:opacity-60"
+            className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3.5 max-sm:hidden text-[13.5px] font-semibold text-on-accent hover:brightness-110 active:brightness-95 disabled:opacity-60"
           >
             <LuPlus size={17} /> <span>Nuevo proyecto</span>
           </button>
@@ -156,14 +154,14 @@ export default function Home() {
           <button
             onClick={create}
             disabled={busy}
-            className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-gradient-to-br from-accent to-[color-mix(in_srgb,var(--color-accent)_55%,black)] p-4 text-left shadow-lg active:scale-[0.99] disabled:opacity-60 sm:hidden"
+            className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-accent p-4 text-left active:scale-[0.99] disabled:opacity-60 sm:hidden"
           >
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-black">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-on-accent text-accent">
               <LuPlus size={30} />
             </span>
             <span>
-              <span className="block text-[17px] font-bold text-white">Nuevo proyecto</span>
-              <span className="block text-[12.5px] text-white/80">Elige videos o fotos y empieza a editar</span>
+              <span className="block text-[17px] font-bold text-on-accent">Nuevo proyecto</span>
+              <span className="block text-[12.5px] text-on-accent/70">Elige videos o fotos y empieza a editar</span>
             </span>
           </button>
           <div className="mb-3 flex items-baseline justify-between">
@@ -180,16 +178,17 @@ export default function Home() {
               </p>
               <button
                 onClick={create}
-                className="mt-5 flex h-10 items-center gap-1.5 rounded-lg bg-accent px-5 text-[14px] font-semibold text-white hover:brightness-110"
+                className="mt-5 flex h-10 items-center gap-1.5 rounded-lg bg-accent px-5 text-[14px] font-semibold text-on-accent hover:brightness-110"
               >
                 <LuPlus size={18} /> Crear proyecto
               </button>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {items.map((p) => (
+              {items.map((p, idx) => (
                 <Card
                   key={p.id}
+                  idx={idx}
                   p={p}
                   onOpen={open}
                   onDuplicate={duplicate}
@@ -227,7 +226,7 @@ export default function Home() {
                 setDialog(null);
                 refresh();
               }}
-              className="h-9 rounded-md bg-accent px-4 text-[13px] font-semibold text-white"
+              className="h-9 rounded-md bg-accent px-4 text-[13px] font-semibold text-on-accent"
             >
               Guardar
             </button>

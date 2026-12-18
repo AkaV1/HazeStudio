@@ -57,7 +57,7 @@ export default function TtsPanel({ onDone }) {
         type="button"
         onClick={go}
         disabled={busy || !text.trim() || !ttsAvailable()}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-white disabled:opacity-40"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-semibold text-on-accent disabled:opacity-40"
       >
         {busy ? <LuLoader className="animate-spin" size={16} /> : <LuMic size={16} />}
         {busy ? 'Generando…' : 'Generar locución'}

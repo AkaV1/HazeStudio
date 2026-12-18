@@ -71,7 +71,7 @@ function KeyframeBar({ clip }) {
         <button
           onClick={() => toggleAllKeyframes(clip.id)}
           className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border text-[12.5px] font-medium ${
-            all ? 'border-[#ffc933] bg-[#ffc933]/15 text-[#ffc933]' : 'border-line text-[#e1e1e8] hover:bg-white/10'
+            all ? 'border-[#ffffff] bg-[#ffffff]/15 text-[#ffffff]' : 'border-line text-[#e1e1e8] hover:bg-white/10'
           }`}
         >
           <LuDiamond size={13} className={all ? 'fill-current' : ''} />
@@ -337,7 +337,7 @@ function FontPicker({ value, onChange }) {
               }}
             />
           </label>
-          {msg && <div className="px-1 pb-1 text-[11px] text-[#ff8a95]">{msg}</div>}
+          {msg && <div className="px-1 pb-1 text-[11px] text-[#b7b7b7]">{msg}</div>}
           {FONT_GROUPS.map((g) => (
             <div key={g}>
               <div className="px-1 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">{g}</div>
