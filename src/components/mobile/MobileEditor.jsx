@@ -6,7 +6,7 @@
 import { ThemeButton } from '../ThemeButton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuChevronLeft, LuChevronDown,
+  LuX, LuCheck, LuPlus, LuPlay, LuPause, LuUndo2, LuRedo2, LuMaximize, LuHistory, LuChevronLeft, LuChevronDown,
   LuImport, LuMusic, LuMic, LuSnowflake, LuType, LuSticker, LuSparkles, LuWandSparkles, LuScissors, LuGauge, LuVolume2,
   LuMove, LuCrop, LuPalette, LuArrowLeftRight, LuAudioLines, LuTrash2, LuCopy, LuSlidersHorizontal,
   LuLayers, LuUpload, LuMusic2, LuFilm, LuImage, LuRepeat2, LuCaptions, LuBrain, LuDiamond,
@@ -102,6 +102,9 @@ function Controls() {
         </button>
         <button className={round} onClick={redo} disabled={!canRedo} aria-label="Rehacer">
           <LuRedo2 size={19} />
+        </button>
+        <button className={round} aria-label="Historial de acciones" onClick={() => store.setState({ historyOpen: true })}>
+          <LuHistory size={18} />
         </button>
         <button
           className={round}

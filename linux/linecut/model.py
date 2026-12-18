@@ -186,6 +186,19 @@ class Document:
         self._last_key = None
         self.notify()
 
+    def jump(self, i: int):
+        """Va al punto i del historial (0 = inicio) deshaciendo o rehaciendo."""
+        guard = 400
+        while guard:
+            guard -= 1
+            n = len(self.past)
+            if i < n:
+                self.undo()
+            elif i > n and self.future:
+                self.redo()
+            else:
+                break
+
     # ------------------------------------------------------------- medios
     def add_media(self, item: dict):
         self.data["media"][item["id"]] = item

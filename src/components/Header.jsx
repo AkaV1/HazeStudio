@@ -1,7 +1,7 @@
 import { ThemeButton } from './ThemeButton.jsx';
-import { LuUndo2, LuRedo2, LuDownload, LuChevronDown, LuChevronLeft } from 'react-icons/lu';
+import { LuUndo2, LuRedo2, LuDownload, LuChevronDown, LuChevronLeft, LuHistory } from 'react-icons/lu';
 import { goHome } from '../lib/projects.js';
-import { useStore, undo, redo, setProject } from '../store/store.js';
+import { store, useStore, undo, redo, setProject } from '../store/store.js';
 import { RESOLUTIONS, FPS_OPTIONS } from '../lib/presets.js';
 import { openExportDialog } from '../lib/exporter.js';
 import { IconBtn, Dropdown, MenuItem } from './ui.jsx';
@@ -38,6 +38,7 @@ export default function Header() {
         <div className="flex items-center">
           <IconBtn icon={LuUndo2} title="Deshacer (Ctrl+Z)" onClick={undo} disabled={!canUndo} className="h-8 w-8" />
           <IconBtn icon={LuRedo2} title="Rehacer (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo} className="h-8 w-8" />
+          <IconBtn icon={LuHistory} title="Historial de acciones" onClick={() => store.setState({ historyOpen: true })} className="h-8 w-8" />
         </div>
 
         <div className="flex-1 max-sm:hidden" />

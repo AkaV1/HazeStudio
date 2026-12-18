@@ -388,6 +388,9 @@ class Editor(QWidget):
         self.undo_b.clicked.connect(lambda: self.doc.undo())
         self.redo_b.clicked.connect(lambda: self.doc.redo())
         l.addWidget(self.undo_b); l.addWidget(self.redo_b)
+        self.hist_b = QToolButton(); self.hist_b.setText("🕘"); self.hist_b.setToolTip("Historial de acciones")
+        self.hist_b.clicked.connect(self.show_history)
+        l.addWidget(self.hist_b)
         l.addStretch(1)
         pb = QToolButton(); pb.setText("🎨"); pb.setToolTip("Personalizar los colores de la app")
         pb.clicked.connect(self.theme_requested.emit)
@@ -781,6 +784,14 @@ class Editor(QWidget):
     def delete_selected(self):
         if self.sel:
             self.doc.delete_clip(self.sel)
+
+    def show_history(self):
+        from .history_dialog import HistoryDialog
+        if getattr(self, "_hist", None) is None:
+            self._hist = HistoryDialog(self.doc, self)
+            self.doc.on_change(lambda: self._hist.isVisible() and self._hist.refresh())
+        self._hist.refresh()
+        self._hist.show(); self._hist.raise_()
 
     def freeze_frame(self, dur: float = 2.0):
         """Congela el fotograma del cabezal: corta el clip, empuja lo que sigue y mete la imagen."""

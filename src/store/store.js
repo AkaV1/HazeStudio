@@ -76,6 +76,7 @@ export const store = createStore({
   previewZoom: 1,
   // --- UI
   assetTab: 'media',
+  historyOpen: false,
   transSide: 'in', // transiciones: 'in' entrada | 'out' salida
   inspectorTab: null,
   appendMedia: false, // móvil: los medios nuevos van al final de la pista de video
@@ -241,6 +242,18 @@ export function redo() {
     duration: calcDuration(next.tracks),
     selectedId: findClip(next.tracks, s.selectedId) ? s.selectedId : null,
   });
+}
+
+/** Salta a un punto del historial (0 = inicio) deshaciendo o rehaciendo los pasos necesarios. */
+export function jumpHistory(i) {
+  let guard = 300;
+  while (guard--) {
+    const s = store.getState();
+    const cur = s.past.length;
+    if (i < cur) undo();
+    else if (i > cur) redo();
+    else break;
+  }
 }
 
 // ------------------------------------------------------------------- toast

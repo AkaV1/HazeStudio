@@ -11,6 +11,7 @@ import Preview from './components/Preview.jsx';
 import Timeline from './components/Timeline.jsx';
 import Inspector from './components/Inspector.jsx';
 import ExportDialog from './components/ExportDialog.jsx';
+import HistoryPanel from './components/HistoryPanel.jsx';
 import Home from './components/Home.jsx';
 import MobileEditor from './components/mobile/MobileEditor.jsx';
 import { AssetsPanel, AssetTabsVertical, ASSET_TABS } from './components/AssetsPanel.jsx';
@@ -253,6 +254,7 @@ export default function App() {
       <DragGhost />
       <Toast />
       <ExportDialog />
+      <HistoryPanel />
     </div>
   );
 }
