@@ -19,7 +19,7 @@ import {
 import { Slider, Toggle, Select, ColorField, Segmented, Section, IconBtn } from './ui.jsx';
 import { FxTab, FxLayerEditor } from './FxInspector.jsx';
 import SpeedRamp from './SpeedRamp.jsx';
-import { getItem } from '../lib/fx/registry.js';
+import { getItem, ITEMS } from '../lib/fx/registry.js';
 import { applyTransitionFull } from '../store/fxOps.js';
 
 const TAB_LABELS = {
@@ -107,6 +107,9 @@ function KeyframeBar({ clip }) {
   );
 }
 
+const TRANSITION_OPTIONS = [...TRANSITIONS, ...ITEMS.filter((it) => it.kind === 'transition').map((it) => ({ id: it.id, label: it.label }))]
+  .filter((item, index, all) => all.findIndex((x) => x.id === item.id) === index);
+
 function TransitionSection({ clip, side }) {
   const key = side === 'out' ? 'transitionOut' : 'transitionIn';
   const tr = clip[key];
@@ -115,7 +118,7 @@ function TransitionSection({ clip, side }) {
       <Select
         label="Tipo"
         value={tr?.type ?? 'none'}
-        options={[...TRANSITIONS, ...(tr && !TRANSITIONS.some((x) => x.id === tr.type) ? [{ id: tr.type, label: getItem('transition', tr.type)?.label ?? tr.type }] : [])].map((x) => ({ value: x.id, label: x.label }))}
+        options={[...TRANSITION_OPTIONS, ...(tr && !TRANSITION_OPTIONS.some((x) => x.id === tr.type) ? [{ id: tr.type, label: getItem('transition', tr.type)?.label ?? tr.type }] : [])].map((x) => ({ value: x.id, label: x.label }))}
         onChange={(v) => applyTransitionFull(v, side, null, undefined, clip.id)}
       />
       {tr && (
