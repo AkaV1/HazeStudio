@@ -24,6 +24,8 @@ jobs:
           java-version: 21
       - name: Instalar dependencias
         run: bash scripts/ci-run.sh "npm install" npm install --no-audit --no-fund
+      - name: Descargar e integrar paquetes de audio Kenney CC0
+        run: bash scripts/ci-run.sh "kenney audio" bash scripts/fetch-kenney-audio.sh
       - name: Compilar la web
         run: bash scripts/ci-run.sh "npm run build" npm run build
       - name: Omitir modelos de IA
