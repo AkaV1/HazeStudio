@@ -160,7 +160,7 @@ async function makePeaks(file, duration) {
   return { peaks, duration: buf.duration || duration };
 }
 
-export async function importFile(file) {
+export async function importFile(file, { saveToLibrary = true } = {}) {
   const kind = kindOf(file);
   if (!kind) throw new Error(`Formato no compatible: ${file.name}`);
   const url = URL.createObjectURL(file);
@@ -197,7 +197,7 @@ export async function importFile(file) {
   }
   try {
     await putBlob(pid, id, file);
-    if (kind === 'audio') {
+    if (kind === 'audio' && saveToLibrary) {
       await putAudioLibrary({ id, name: file.name || 'Audio', duration: item.duration, size: file.size, type: file.type || 'audio/*', created: Date.now(), blob: file });
     }
   } catch (e) {
@@ -268,5 +268,5 @@ export async function addSavedAudioToProject(id) {
     return null;
   }
   const file = new File([saved.blob], saved.name || 'Audio', { type: saved.type || saved.blob.type || 'audio/mpeg' });
-  return importFile(file);
+  return importFile(file, { saveToLibrary: false });
 }
