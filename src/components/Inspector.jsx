@@ -20,6 +20,7 @@ import { Slider, Toggle, Select, ColorField, Segmented, Section, IconBtn } from 
 import { FxTab, FxLayerEditor } from './FxInspector.jsx';
 import SpeedRamp from './SpeedRamp.jsx';
 import { getItem } from '../lib/fx/registry.js';
+import { applyTransitionFull } from '../store/fxOps.js';
 
 const TAB_LABELS = {
   video: 'Video',
@@ -115,7 +116,7 @@ function TransitionSection({ clip, side }) {
         label="Tipo"
         value={tr?.type ?? 'none'}
         options={[...TRANSITIONS, ...(tr && !TRANSITIONS.some((x) => x.id === tr.type) ? [{ id: tr.type, label: getItem('transition', tr.type)?.label ?? tr.type }] : [])].map((x) => ({ value: x.id, label: x.label }))}
-        onChange={(v) => applyTransition(v, clip.id, side)}
+        onChange={(v) => applyTransitionFull(v, side, null, undefined, clip.id)}
       />
       {tr && (
         <Slider
