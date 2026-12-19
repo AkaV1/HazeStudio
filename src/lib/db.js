@@ -5,13 +5,14 @@ let dbp = null;
 function open() {
   if (!dbp) {
     dbp = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 2);
+      const req = indexedDB.open(DB_NAME, 3);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
         if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('prefs')) db.createObjectStore('prefs');
+        if (!db.objectStoreNames.contains('audioLibrary')) db.createObjectStore('audioLibrary', { keyPath: 'id' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -86,3 +87,10 @@ export const deleteFont = (id) => run('fonts', 'readwrite', (st) => wrap(st.dele
 export const getPref = (k) => run('prefs', 'readonly', (st) => wrap(st.get(k)));
 export const putPref = (k, v) => run('prefs', 'readwrite', (st) => wrap(st.put(v, k)));
 export const deletePref = (k) => run('prefs', 'readwrite', (st) => wrap(st.delete(k)));
+
+
+// Biblioteca global de audio: permanece disponible entre proyectos y sesiones.
+export const putAudioLibrary = (record) => run('audioLibrary', 'readwrite', (st) => wrap(st.put(record)));
+export const listAudioLibrary = () => run('audioLibrary', 'readonly', (st) => wrap(st.getAll()));
+export const getAudioLibrary = (id) => run('audioLibrary', 'readonly', (st) => wrap(st.get(id)));
+export const deleteAudioLibrary = (id) => run('audioLibrary', 'readwrite', (st) => wrap(st.delete(id)));
