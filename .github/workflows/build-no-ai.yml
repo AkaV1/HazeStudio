@@ -24,8 +24,10 @@ jobs:
           java-version: 21
       - name: Instalar dependencias
         run: bash scripts/ci-run.sh "npm install" npm install --no-audit --no-fund
-      - name: Descargar e integrar paquetes de audio Kenney CC0
-        run: bash scripts/ci-run.sh "kenney audio" bash scripts/fetch-kenney-audio.sh
+      - name: Preparar catálogo de audio vacío
+        run: |
+          mkdir -p public/kenney-audio
+          printf '%s\\n' '{"license":"CC0-1.0","total":0,"packs":[]}' > public/kenney-audio/manifest.json
       - name: Integrar selección Freesound CC0 (opcional)
         env:
           FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
