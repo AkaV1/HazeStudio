@@ -39,7 +39,6 @@ records, seen = [], set()
 for label, query, category in QUERIES:
     params = urlencode({
         "query": query,
-        "filter": 'license:"Creative Commons 0"',
         "fields": FIELDS,
         "page_size": 40,
         "page": 1,
@@ -47,10 +46,14 @@ for label, query, category in QUERIES:
     })
     payload = get_json(f"https://freesound.org/apiv2/search/?{params}")
     added = 0
-    for sound in payload.get("results", []):
+    results = payload.get("results", [])
+    print(f"{label}: {len(results)} resultados de búsqueda")
+    for sound in results:
         if added >= MAX_PER_QUERY:
             break
-        if sound.get("license") != "Creative Commons 0" or sound.get("id") in seen:
+        license_value = str(sound.get("license", "")).strip().lower().rstrip("/")
+        is_cc0 = license_value == "creative commons 0" or "creativecommons.org/publicdomain/zero" in license_value or license_value == "cc0" or license_value == "cc0-1.0"
+        if not is_cc0 or sound.get("id") in seen:
             continue
         previews = sound.get("previews") or {}
         preview = previews.get("preview-hq-mp3") or previews.get("preview-hq-ogg")
