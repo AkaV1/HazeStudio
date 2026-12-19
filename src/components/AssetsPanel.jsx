@@ -315,7 +315,7 @@ function TransitionGlyph({ id }) {
 }
 
 // ------------------------------------------------------------------- Audio
-function kenneyAssetUrl(path) {
+function audioAssetUrl(path) {
   return new URL(path.startsWith('/') ? path.slice(1) : path, document.baseURI).toString();
 }
 
@@ -339,7 +339,7 @@ function AudioTab() {
 
   useEffect(() => {
     let active = true;
-    fetch(kenneyAssetUrl('kenney-audio/manifest.json'))
+    fetch(audioAssetUrl('kenney-audio/manifest.json'))
       .then((response) => {
         if (!response.ok) throw new Error('No se pudo cargar el catálogo de audio');
         return response.json();
@@ -378,7 +378,7 @@ function AudioTab() {
       setPlayingId(null);
       return;
     }
-    const audio = new Audio(kenneyAssetUrl(file.url));
+    const audio = new Audio(audioAssetUrl(file.url));
     previewRef.current = audio;
     setPlayingId(file.id);
     audio.onended = () => {
@@ -395,9 +395,9 @@ function AudioTab() {
     });
   };
 
-  const addKenneyAudio = async (file) => {
+  const addCatalogAudio = async (file) => {
     try {
-      const response = await fetch(kenneyAssetUrl(file.url));
+      const response = await fetch(audioAssetUrl(file.url));
       if (!response.ok) throw new Error('No se pudo leer el archivo de audio');
       const blob = await response.blob();
       const importedId = await importFile(new File([blob], file.filename, { type: file.mime }));
@@ -422,7 +422,7 @@ function AudioTab() {
     <div className="h-full overflow-y-auto pb-4">
       <div className="m-3 rounded-xl border border-line bg-panel2 p-3">
         <div className="flex items-center gap-2 text-[13px] font-semibold">
-          <LuMusic size={16} className="text-accent" /> Biblioteca integrada de Kenney
+          <LuMusic size={16} className="text-accent" /> Biblioteca integrada CC0
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted">
           Sonidos incluidos dentro de LineCut. Puedes escucharlos y añadirlos directamente a la línea de tiempo, incluso sin abrir otra página.
@@ -462,7 +462,7 @@ function AudioTab() {
               <div className="truncate text-[11px] font-medium">{file.name}</div>
               <div className="truncate text-[10px] text-muted">{file.packName} · {file.filename.split('.').pop().toUpperCase()}</div>
             </div>
-            <button type="button" onClick={() => addKenneyAudio(file)}
+            <button type="button" onClick={() => addCatalogAudio(file)}
               className="rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-on-accent">
               Añadir
             </button>
@@ -471,7 +471,7 @@ function AudioTab() {
       </div>
 
       <section className="mb-4 mt-4">
-        <Title hint="Los audios que importes o añadas desde Kenney quedan guardados en este dispositivo">Mi biblioteca guardada</Title>
+        <Title hint="Los audios que importes o añadas desde la biblioteca quedan guardados en este dispositivo">Mi biblioteca guardada</Title>
         {loadingSaved ? (
           <p className="px-3 py-3 text-[11px] text-muted">Cargando audios guardados…</p>
         ) : savedAudio.length === 0 ? (
@@ -497,7 +497,7 @@ function AudioTab() {
 
       <div className="mx-3 rounded-lg bg-white/5 p-3">
         <p className="text-[10px] leading-relaxed text-muted">
-          Música de Kenney: principalmente jingles y fragmentos cortos. Los paquetes de efectos y voces se incluyen en la instalación. Licencia CC0; crédito opcional a Kenney.nl.
+          Audios de Freesound con licencia CC0 incluidos en la instalación. También puedes importar tus propios archivos de audio.
         </p>
       </div>
 
