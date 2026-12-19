@@ -9,8 +9,8 @@ export const RATIOS = {
   '4:3': [960, 720],
 };
 
-export const RESOLUTIONS = [480, 720, 1080];
-export const FPS_OPTIONS = [24, 30, 60];
+export const RESOLUTIONS = [480, 720, 1080, 1440, 2160];
+export const FPS_OPTIONS = [24, 25, 30, 50, 60];
 
 export const BLEND_MODES = [
   { id: 'normal', label: 'Normal', op: 'source-over' },
