@@ -499,8 +499,6 @@ function AudioTab() {
         <p className="text-[10px] leading-relaxed text-muted">
           Música de Kenney: principalmente jingles y fragmentos cortos. Los paquetes de efectos y voces se incluyen en la instalación. Licencia CC0; crédito opcional a Kenney.nl.
         </p>
-        <a href="https://kenney.nl/assets?q=audio" target="_blank" rel="noopener noreferrer"
-          className="mt-2 inline-flex text-[11px] font-medium text-accent">Ver colección original de Kenney ↗</a>
       </div>
 
       <input
