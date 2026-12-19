@@ -26,6 +26,10 @@ jobs:
         run: bash scripts/ci-run.sh "npm install" npm install --no-audit --no-fund
       - name: Descargar e integrar paquetes de audio Kenney CC0
         run: bash scripts/ci-run.sh "kenney audio" bash scripts/fetch-kenney-audio.sh
+      - name: Integrar selección Freesound CC0 (opcional)
+        env:
+          FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
+        run: python3 scripts/fetch-freesound-cc0.py
       - name: Compilar la web
         run: bash scripts/ci-run.sh "npm run build" npm run build
       - name: Omitir modelos de IA
