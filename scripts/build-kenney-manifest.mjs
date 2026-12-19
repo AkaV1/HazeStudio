@@ -80,7 +80,7 @@ for(const pack of packs) {
   try { files=await walk(dir); } catch {}
   result.push({...pack,files:files.map(path=>{
     const filename=path.split(/[\\/]/).pop();
-    const clean=filename.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+    const clean=filename.slice(0,filename.lastIndexOf('.')).split(/[-_ ]+/).map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join(' ');
     const url='/kenney-audio/'+pack.id+'/'+encodeURIComponent(filename);
     return {id:pack.id+'/'+filename,name:clean,filename,url,mime:extname(filename).toLowerCase()==='.wav'?'audio/wav':extname(filename).toLowerCase()==='.mp3'?'audio/mpeg':'audio/ogg'};
   })});
