@@ -9,7 +9,7 @@ import {
 import {
   TEXT_TEMPLATES, STICKER_CATEGORIES, EFFECTS, TRANSITIONS, LUTS, DEFAULT_TEXT_STYLE, fontCss,
 } from '../lib/presets.js';
-import { importFiles, addSavedAudioToProject } from '../lib/media.js';
+import { importFiles, importFile, addSavedAudioToProject } from '../lib/media.js';
 import { listAudioLibrary, deleteAudioLibrary } from '../lib/db.js';
 import { Segmented } from './ui.jsx';
 import { stopPreview } from '../lib/synth.js';
@@ -315,114 +315,167 @@ function TransitionGlyph({ id }) {
 }
 
 // ------------------------------------------------------------------- Audio
-const PIXABAY_AUDIO_COLLECTIONS = [
-  { group: 'Música', base: 'music', items: [
-    ['Cinemática', 'cinematic'],
-    ['Ambiental', 'ambient'],
-    ['Lo-fi', 'lofi'],
-    ['Electrónica', 'electronic'],
-    ['Inspiradora', 'inspiring'],
-    ['Relajante', 'relaxing'],
-    ['Épica', 'epic'],
-    ['Corporativa', 'corporate'],
-  ]},
-  { group: 'Efectos de sonido', base: 'sound-effects', items: [
-    ['Transiciones y whoosh', 'whoosh'],
-    ['Impactos', 'impact'],
-    ['Pop y burbujas', 'pop'],
-    ['Notificaciones', 'notification'],
-    ['Ambientes', 'ambience'],
-    ['Lluvia y naturaleza', 'rain'],
-    ['Glitch y digital', 'glitch'],
-    ['Cámara', 'camera'],
-    ['Pasos', 'footsteps'],
-    ['UI y botones', 'interface'],
-  ]},
-];
-
-function pixabaySearchUrl(type, query) {
-  const term = query.trim().replace(/\\s+/g, '-');
-  return `https://pixabay.com/${type}/search/${encodeURIComponent(term)}/`;
+function kenneyAssetUrl(path) {
+  return new URL(path.replace(/^\\/+/, ''), document.baseURI).toString();
 }
 
 function AudioTab() {
   const inputRef = useRef(null);
+  const previewRef = useRef(null);
+  const [packs, setPacks] = useState([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [category, setCategory] = useState('all');
+  const [query, setQuery] = useState('');
+  const [playingId, setPlayingId] = useState(null);
   const [savedAudio, setSavedAudio] = useState([]);
   const [loadingSaved, setLoadingSaved] = useState(true);
+
   const refreshSaved = async () => {
     try { setSavedAudio((await listAudioLibrary()).sort((a, b) => b.created - a.created)); }
-    catch { toast('No se pudo cargar la biblioteca guardada'); }
+    catch { toast('No se pudo cargar tu biblioteca guardada'); }
     finally { setLoadingSaved(false); }
   };
-  useEffect(() => { refreshSaved(); }, []);
-  const [searchType, setSearchType] = useState('music');
-  const [query, setQuery] = useState('');
-  const searchUrl = pixabaySearchUrl(searchType, query || (searchType === 'music' ? 'music' : 'sound-effects'));
+
+  useEffect(() => {
+    let active = true;
+    fetch(kenneyAssetUrl('kenney-audio/manifest.json'))
+      .then((response) => {
+        if (!response.ok) throw new Error('No se pudo cargar el catálogo de audio');
+        return response.json();
+      })
+      .then((manifest) => {
+        if (active) setPacks(manifest.packs || []);
+      })
+      .catch((error) => {
+        if (active) setCatalogError(error.message || 'No se pudo cargar el catálogo');
+      })
+      .finally(() => { if (active) setLoadingCatalog(false); });
+    refreshSaved();
+    return () => {
+      active = false;
+      if (previewRef.current) {
+        previewRef.current.pause();
+        previewRef.current = null;
+      }
+    };
+  }, []);
+
+  const files = packs.flatMap((pack) => (pack.files || []).map((file) => ({ ...file, packName: pack.name, category: pack.category, source: pack.source })));
+  const filtered = files.filter((file) => {
+    const categoryMatch = category === 'all' || file.category === category;
+    const term = query.trim().toLowerCase();
+    const queryMatch = !term || `${file.name} ${file.filename} ${file.packName}`.toLowerCase().includes(term);
+    return categoryMatch && queryMatch;
+  });
+
+  const togglePreview = (file) => {
+    if (previewRef.current) {
+      previewRef.current.pause();
+      previewRef.current = null;
+    }
+    if (playingId === file.id) {
+      setPlayingId(null);
+      return;
+    }
+    const audio = new Audio(kenneyAssetUrl(file.url));
+    previewRef.current = audio;
+    setPlayingId(file.id);
+    audio.onended = () => {
+      if (previewRef.current === audio) previewRef.current = null;
+      setPlayingId(null);
+    };
+    audio.onerror = () => {
+      toast('No se pudo reproducir este audio');
+      setPlayingId(null);
+    };
+    audio.play().catch(() => {
+      toast('No se pudo reproducir este audio');
+      setPlayingId(null);
+    });
+  };
+
+  const addKenneyAudio = async (file) => {
+    try {
+      const response = await fetch(kenneyAssetUrl(file.url));
+      if (!response.ok) throw new Error('No se pudo leer el archivo de audio');
+      const blob = await response.blob();
+      const importedId = await importFile(new File([blob], file.filename, { type: file.mime }));
+      if (importedId) {
+        addAsset({ kind: 'audio', id: importedId });
+        await refreshSaved();
+        toast('Audio añadido a la línea de tiempo');
+      }
+    } catch (error) {
+      toast(error.message || 'No se pudo añadir el audio');
+    }
+  };
+
+  const categories = [
+    { id: 'all', label: 'Todo' },
+    { id: 'music', label: 'Música' },
+    { id: 'effects', label: 'Efectos' },
+    { id: 'voice', label: 'Voces' },
+  ];
+
   return (
     <div className="h-full overflow-y-auto pb-4">
       <div className="m-3 rounded-xl border border-line bg-panel2 p-3">
         <div className="flex items-center gap-2 text-[13px] font-semibold">
-          <LuMusic size={16} className="text-accent" /> Biblioteca de audio de Pixabay
+          <LuMusic size={16} className="text-accent" /> Biblioteca integrada de Kenney
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted">
-          Busca música y efectos en Pixabay. Al descargar, el archivo procede directamente de Pixabay; después vuelve aquí para importarlo a tu proyecto.
+          Sonidos incluidos dentro de LineCut. Puedes escucharlos y añadirlos directamente a la línea de tiempo, incluso sin abrir otra página.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-black/20 p-1">
-          <button type="button" onClick={() => setSearchType('music')} className={`rounded-md px-2 py-2 text-[11px] font-medium ${searchType === 'music' ? 'bg-accent text-on-accent' : 'text-muted hover:text-white'}`}>
-            Música
-          </button>
-          <button type="button" onClick={() => setSearchType('sound-effects')} className={`rounded-md px-2 py-2 text-[11px] font-medium ${searchType === 'sound-effects' ? 'bg-accent text-on-accent' : 'text-muted hover:text-white'}`}>
-            Efectos de sonido
-          </button>
+        <div className="mt-3 flex gap-1 overflow-x-auto">
+          {categories.map((item) => (
+            <button key={item.id} type="button" onClick={() => setCategory(item.id)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium ${category === item.id ? 'bg-accent text-on-accent' : 'bg-hdr text-muted hover:text-white'}`}>
+              {item.label}
+            </button>
+          ))}
         </div>
-        <label className="mt-3 block text-[11px] font-medium text-[#c9c9d2]" htmlFor="pixabay-audio-search">Buscar en Pixabay</label>
         <input
-          id="pixabay-audio-search"
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') window.open(searchUrl, '_blank', 'noopener,noreferrer');
-          }}
-          placeholder={searchType === 'music' ? 'Ej. cinematic, piano, lo-fi…' : 'Ej. whoosh, lluvia, pasos…'}
-          className="mt-1 w-full rounded-lg border border-line bg-hdr px-3 py-2 text-[12px] text-white outline-none focus:border-accent"
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Buscar sonidos, música o voces…"
+          className="mt-3 w-full rounded-lg border border-line bg-hdr px-3 py-2 text-[12px] text-white outline-none focus:border-accent"
         />
-        <a
-          href={searchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2.5 text-[12px] font-semibold text-on-accent"
-        >
-          Buscar y descargar en Pixabay <span aria-hidden="true">↗</span>
-        </a>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="audio/*"
-          multiple
-          className="hidden"
-          onChange={async (e) => {
-            if (e.target.files?.length) {
-              await importFiles(e.target.files);
-              await refreshSaved();
-            }
-            e.target.value = '';
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-hdr px-3 py-2 text-[12px] font-medium text-[#d7d7df] hover:border-accent/60"
-        >
-          <LuUpload size={15} /> Importar audio descargado
-        </button>
+        <div className="mt-2 text-[10px] text-muted">
+          {loadingCatalog ? 'Preparando biblioteca…' : `${filtered.length} audios disponibles · licencia CC0`}
+        </div>
       </div>
-      <section className="mb-4">
-        <Title hint="Se conserva en este dispositivo aunque cierres LineCut o cambies de proyecto">Mi biblioteca guardada</Title>
+
+      {catalogError && <p className="mx-3 rounded-lg bg-white/5 p-3 text-[11px] text-muted">{catalogError}</p>}
+      {!loadingCatalog && !catalogError && filtered.length === 0 && (
+        <p className="mx-3 rounded-lg bg-white/5 p-3 text-[11px] text-muted">No se encontraron audios con esa búsqueda.</p>
+      )}
+      <div className="space-y-1.5 px-3">
+        {filtered.map((file) => (
+          <div key={file.id} className="flex items-center gap-2 rounded-lg border border-line bg-panel2 p-2">
+            <button type="button" onClick={() => togglePreview(file)} title={playingId === file.id ? 'Detener vista previa' : 'Escuchar'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hdr text-accent">
+              {playingId === file.id ? <LuPause size={16} /> : <LuPlay size={16} />}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[11px] font-medium">{file.name}</div>
+              <div className="truncate text-[10px] text-muted">{file.packName} · {file.filename.split('.').pop().toUpperCase()}</div>
+            </div>
+            <button type="button" onClick={() => addKenneyAudio(file)}
+              className="rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-on-accent">
+              Añadir
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <section className="mb-4 mt-4">
+        <Title hint="Los audios que importes o añadas desde Kenney quedan guardados en este dispositivo">Mi biblioteca guardada</Title>
         {loadingSaved ? (
           <p className="px-3 py-3 text-[11px] text-muted">Cargando audios guardados…</p>
         ) : savedAudio.length === 0 ? (
-          <p className="mx-3 rounded-lg bg-white/5 p-3 text-[11px] text-muted">Todavía no hay audios guardados. Importa uno descargado de Pixabay y aparecerá aquí automáticamente.</p>
+          <p className="mx-3 rounded-lg bg-white/5 p-3 text-[11px] text-muted">Todavía no hay audios guardados.</p>
         ) : (
           <div className="space-y-2 px-3">
             {savedAudio.map((audio) => (
@@ -432,35 +485,42 @@ function AudioTab() {
                   <div className="truncate text-[11px] font-medium">{audio.name}</div>
                   <div className="text-[10px] text-muted">{audio.duration ? shortTime(audio.duration) : 'Audio guardado'} · {(audio.size / 1024 / 1024).toFixed(1)} MB</div>
                 </div>
-                <button type="button" onClick={async () => { await addSavedAudioToProject(audio.id); }} className="rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-on-accent">Añadir</button>
-                <button type="button" title="Eliminar de la biblioteca" onClick={async () => { await deleteAudioLibrary(audio.id); await refreshSaved(); }} className="rounded-md border border-line px-2 py-1.5 text-[10px] text-muted hover:text-white">×</button>
+                <button type="button" onClick={async () => { await addSavedAudioToProject(audio.id); }}
+                  className="rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-on-accent">Añadir</button>
+                <button type="button" title="Eliminar de la biblioteca" onClick={async () => { await deleteAudioLibrary(audio.id); await refreshSaved(); }}
+                  className="rounded-md border border-line px-2 py-1.5 text-[10px] text-muted hover:text-white">×</button>
               </div>
             ))}
           </div>
         )}
       </section>
-      {PIXABAY_AUDIO_COLLECTIONS.map((section) => (
-        <section key={section.group} className="mb-4">
-          <Title>{section.group}</Title>
-          <div className="grid grid-cols-2 gap-2 px-3">
-            {section.items.map(([label, term]) => (
-              <a
-                key={term}
-                href={pixabaySearchUrl(section.base, term)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line bg-panel2 px-3 py-2 text-[12px] hover:border-accent/70 hover:bg-white/5"
-              >
-                <span>{label}</span>
-                <span className="text-muted" aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </div>
-        </section>
-      ))}
-      <p className="mx-3 rounded-lg bg-white/5 p-3 text-[10px] leading-relaxed text-muted">
-        Después de descargar desde Pixabay, toca «Importar audio descargado». El archivo aparecerá en Medios y podrás añadirlo o arrastrarlo a la línea de tiempo. Las descargas y sus condiciones de uso se gestionan directamente en Pixabay.
-      </p>
+
+      <div className="mx-3 rounded-lg bg-white/5 p-3">
+        <p className="text-[10px] leading-relaxed text-muted">
+          Música de Kenney: principalmente jingles y fragmentos cortos. Los paquetes de efectos y voces se incluyen en la instalación. Licencia CC0; crédito opcional a Kenney.nl.
+        </p>
+        <a href="https://kenney.nl/assets?q=audio" target="_blank" rel="noopener noreferrer"
+          className="mt-2 inline-flex text-[11px] font-medium text-accent">Ver colección original de Kenney ↗</a>
+      </div>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="audio/*"
+        multiple
+        className="hidden"
+        onChange={async (event) => {
+          if (event.target.files?.length) {
+            await importFiles(event.target.files);
+            await refreshSaved();
+          }
+          event.target.value = '';
+        }}
+      />
+      <button type="button" onClick={() => inputRef.current?.click()}
+        className="mx-3 mt-3 flex w-[calc(100%-1.5rem)] items-center justify-center gap-2 rounded-lg border border-line bg-hdr px-3 py-2 text-[12px] font-medium text-[#d7d7df] hover:border-accent/60">
+        <LuUpload size={15} /> Importar audio propio
+      </button>
     </div>
   );
 }
