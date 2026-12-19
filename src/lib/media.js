@@ -188,12 +188,29 @@ export async function importFile(file) {
     thumbs: kind === 'image' ? [url] : [],
     peaks: null,
   };
+  // Guarda primero el archivo original en IndexedDB. Así no se muestra como
+  // importado hasta que el archivo ya está almacenado de forma persistente.
+  const pid = getState().projectId;
+  if (!pid) {
+    URL.revokeObjectURL(url);
+    throw new Error('Abre o crea un proyecto antes de importar audio o medios');
+  }
+  try {
+    await putBlob(pid, id, file);
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw new Error('No se pudo guardar el archivo en LineCut. Comprueba el espacio disponible e inténtalo de nuevo.');
+  }
+
   addMedia(item);
 
-  // Copia del archivo en el almacenamiento de la app para poder reabrir el proyecto
-  const pid = getState().projectId;
-  if (pid) {
-    putBlob(pid, id, file).catch(() => toast('No hay espacio para guardar este medio en el proyecto'));
+  // Fuerza el guardado del proyecto después de almacenar el archivo, para que
+  // la biblioteca y el blob queden sincronizados incluso si se cierra pronto.
+  try {
+    const { saveNow } = await import('./projects.js');
+    await saveNow();
+  } catch {
+    toast('El medio se importó, pero no se pudo guardar el proyecto');
   }
   if (kind === 'image') {
     makeImagePoster(url).then((poster) => poster && updateMedia(id, { poster }));
