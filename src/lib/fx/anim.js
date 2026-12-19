@@ -50,6 +50,19 @@ loop('oscillateL', 'Oscilaciones', (st, t, c) => { st.rot += Math.sin(t * 2.4) *
 loop('shakeL', 'Sacudidas', (st, t, c) => { st.dx += Math.sin(t * 61) * c.W * 0.012 * c.pr.amount * 2; st.dy += Math.cos(t * 53) * c.H * 0.012 * c.pr.amount * 2; st.rot += Math.sin(t * 47) * 0.02 * c.pr.amount * 2; });
 loop('floatL', 'Flotar', (st, t, c) => { st.dy += Math.sin(t * 1.6) * c.H * 0.03 * c.pr.amount * 2; st.rot += Math.sin(t * 1.1) * 0.03; });
 
+
+io('flipInA', 'Voltear al entrar', (st, p, c) => { st.sc *= Math.max(0.0001, Math.abs(Math.cos((1 - E(p)) * Math.PI / 2))); st.rot += (1 - E(p)) * Math.PI * 0.5; st.alpha *= Math.min(1, p * 3); }, ['flip', 'entrada']);
+io('popInA', 'Pop al entrar', (st, p) => { st.sc *= Math.max(0.0001, backOut(p)); st.alpha *= Math.min(1, p * 4); }, ['pop', 'rebote']);
+io('elasticInA', 'Elástico al entrar', (st, p) => { st.sc *= Math.max(0.0001, elastic(p)); st.alpha *= Math.min(1, p * 4); }, ['elastic', 'entrada']);
+io('blurInA', 'Desenfoque al entrar', (st, p, c) => { st.alpha *= Math.min(1, p * 3); (st.fx ||= []).push({ k: 'blur', u: { uAmt: (1 - E(p)) * c.pr.amount, uA: 0.12 } }); }, ['blur', 'entrada']);
+io('fallInA', 'Caída al entrar', (st, p, c) => { const q = 1 - bounceOut(p); st.dy -= q * c.H * 0.7 * c.pr.amount; st.rot += q * 0.35; st.alpha *= Math.min(1, p * 3); }, ['caída', 'entrada']);
+io('flipOutA', 'Voltear al salir', (st, p, c, out) => { if (out) { st.sc *= Math.max(0.0001, Math.abs(Math.cos(E(p) * Math.PI / 2))); st.rot += E(p) * Math.PI * 0.5; st.alpha *= 1 - p; } }, ['flip', 'salida']);
+io('blurOutA', 'Desenfoque al salir', (st, p, c, out) => { if (out) { st.alpha *= 1 - p; (st.fx ||= []).push({ k: 'blur', u: { uAmt: E(p) * c.pr.amount, uA: 0.12 } }); } }, ['blur', 'salida']);
+loop('heartbeatL', 'Latido', (st, t, c) => { const pulse = Math.pow(Math.max(0, Math.sin(t * 5.2)), 5); st.sc *= 1 + pulse * 0.16 * c.pr.amount * 2; });
+loop('breathL', 'Respiración', (st, t, c) => { st.sc *= 1 + Math.sin(t * 1.7) * 0.045 * c.pr.amount * 2; st.alpha *= 1 - Math.max(0, Math.sin(t * 1.7)) * 0.035 * c.pr.amount * 2; });
+loop('wobbleL', 'Bamboleo', (st, t, c) => { st.rot += Math.sin(t * 3.1) * 0.12 * c.pr.amount * 2; st.dx += Math.sin(t * 6.2) * c.W * 0.008 * c.pr.amount * 2; });
+loop('pendulumL', 'Péndulo', (st, t, c) => { st.rot += Math.sin(t * 2.1) * 0.42 * c.pr.amount * 2; });
+
 export const ANIM_IN_OUT = ANIMS.filter((a) => a.slots.includes('in'));
 export const ANIM_LOOP = ANIMS.filter((a) => a.slots.includes('loop'));
 export const ioDefaults = { duration: 0.8 };
