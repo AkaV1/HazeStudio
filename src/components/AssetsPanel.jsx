@@ -11,7 +11,7 @@ import {
 } from '../lib/presets.js';
 import { importFiles } from '../lib/media.js';
 import { Segmented } from './ui.jsx';
-import { AUDIO_LIBRARY, ensureLibraryAudio, previewLibraryAudio, stopPreview } from '../lib/synth.js';
+import { stopPreview } from '../lib/synth.js';
 import { assetPointerProps } from '../lib/assetDrag.js';
 import { shortTime } from '../lib/time.js';
 import { engine } from '../lib/engine.js';
@@ -314,67 +314,76 @@ function TransitionGlyph({ id }) {
 }
 
 // ------------------------------------------------------------------- Audio
+const PIXABAY_AUDIO_COLLECTIONS = [
+  { group: 'Música', items: [
+    ['Cinemática', 'music/search/cinematic/'],
+    ['Ambiental', 'music/search/ambient/'],
+    ['Lo-fi', 'music/search/lofi/'],
+    ['Electrónica', 'music/search/electronic/'],
+    ['Inspiradora', 'music/search/inspiring/'],
+    ['Relajante', 'music/search/relaxing/'],
+  ]},
+  { group: 'Efectos de sonido', items: [
+    ['Transiciones y whoosh', 'sound-effects/search/whoosh/'],
+    ['Impactos', 'sound-effects/search/impact/'],
+    ['Pop y burbujas', 'sound-effects/search/pop/'],
+    ['Notificaciones', 'sound-effects/search/notification/'],
+    ['Ambientes', 'sound-effects/search/ambience/'],
+    ['Lluvia y naturaleza', 'sound-effects/search/rain/'],
+    ['Glitch y digital', 'sound-effects/search/glitch/'],
+    ['Cámara', 'sound-effects/search/camera/'],
+  ]},
+];
+
 function AudioTab() {
-  const [busy, setBusy] = useState(null);
-  const [playing, setPlaying] = useState(null);
-
-  const add = async (id) => {
-    setBusy(id);
-    try {
-      const mediaId = await ensureLibraryAudio(id);
-      addAsset({ kind: 'audio', id: mediaId });
-    } catch {
-      toast('No se pudo generar el audio');
-    }
-    setBusy(null);
-  };
-  const preview = async (id) => {
-    engine.ensureAudio();
-    try {
-      const on = await previewLibraryAudio(id);
-      setPlaying(on ? id : null);
-    } catch {
-      toast('No se pudo reproducir');
-    }
-  };
-
-  const group = (g, title) => (
-    <>
-      <Title hint={g === 'music' ? 'Pistas generadas en tu dispositivo' : null}>{title}</Title>
-      <div className="space-y-1.5 px-3">
-        {AUDIO_LIBRARY.filter((a) => a.group === g).map((a) => (
-          <div key={a.id} className="flex items-center gap-2 rounded-lg border border-line bg-panel2 px-2 py-1.5">
-            <button
-              onClick={() => preview(a.id)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-accent hover:text-on-accent"
-              title="Escuchar"
-            >
-              {playing === a.id ? <LuPause size={15} /> : <LuPlay size={15} />}
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px]">{a.label}</div>
-              <div className="truncate text-[11px] text-muted">
-                {a.desc} · {a.duration >= 10 ? Math.round(a.duration) : a.duration.toFixed(1)} s
-              </div>
-            </div>
-            <button
-              onClick={() => add(a.id)}
-              disabled={busy === a.id}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-60"
-              title="Añadir a la línea de tiempo"
-            >
-              {busy === a.id ? <LuLoader size={15} className="animate-spin" /> : <LuPlus size={16} />}
-            </button>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-
+  const inputRef = useRef(null);
   return (
-    <div className="overflow-y-auto h-full pb-3" onPointerLeave={() => {}}>
-      {group('music', 'Música')}
-      {group('sfx', 'Efectos de sonido')}
+    <div className="h-full overflow-y-auto pb-4">
+      <div className="m-3 rounded-xl border border-line bg-panel2 p-3">
+        <div className="text-[13px] font-semibold">Audio de Pixabay</div>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+          Explora música y efectos de sonido gratuitos. Abre una colección, descarga el audio desde Pixabay y después impórtalo aquí para editarlo en tu proyecto.
+        </p>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="audio/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.length) importFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        <button
+          onClick={() => inputRef.current?.click()}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-on-accent"
+        >
+          <LuUpload size={15} /> Importar audio descargado
+        </button>
+      </div>
+      {PIXABAY_AUDIO_COLLECTIONS.map((section) => (
+        <section key={section.group} className="mb-4">
+          <Title>{section.group}</Title>
+          <div className="grid grid-cols-2 gap-2 px-3">
+            {section.items.map(([label, path]) => (
+              <a
+                key={path}
+                href={`https://pixabay.com/${path}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line bg-panel2 px-3 py-2 text-[12px] hover:border-accent/70 hover:bg-white/5"
+              >
+                <span>{label}</span>
+                <span className="text-muted" aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="mx-3 rounded-lg bg-white/5 p-3 text-[10px] leading-relaxed text-muted">
+        Los audios importados aparecerán en Medios y podrás arrastrarlos a la línea de tiempo. Pixabay permite usar su contenido en proyectos, pero no redistribuir los archivos originales como una biblioteca de descargas independiente.
+      </p>
     </div>
   );
 }
