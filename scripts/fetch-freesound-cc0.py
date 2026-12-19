@@ -88,13 +88,18 @@ for label, query, category in QUERIES:
 manifest_path = ROOT / "manifest.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 manifest["packs"] = [p for p in manifest.get("packs", []) if p.get("id") != "freesound-cc0"]
-manifest["packs"].append({
-    "id": "freesound-cc0",
-    "name": "Freesound · CC0",
-    "category": "effects",
-    "source": "https://freesound.org/",
-    "files": records,
-})
+for category, pack_id, pack_name in [
+    ("effects", "freesound-cc0-effects", "Freesound · Efectos CC0"),
+    ("music", "freesound-cc0-music", "Freesound · Música CC0"),
+]:
+    selected = [item for item in records if item["category"] == category]
+    manifest["packs"].append({
+        "id": pack_id,
+        "name": pack_name,
+        "category": category,
+        "source": "https://freesound.org/",
+        "files": selected,
+    })
 manifest["total"] = sum(len(p.get("files", [])) for p in manifest["packs"])
 manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 (ROOT / "FREESOUND-CREDITS.json").write_text(
