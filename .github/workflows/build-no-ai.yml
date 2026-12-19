@@ -73,3 +73,5 @@ jobs:
 # Rebuild after configuring the optional Freesound repository secret.
 
 # Rebuild after updating the Freesound API integration.
+
+# Rebuild after improving CC0 license matching.
