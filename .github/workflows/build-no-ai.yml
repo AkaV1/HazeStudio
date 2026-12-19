@@ -71,3 +71,5 @@ jobs:
             --notes "Compilación de la rama profesional sin modelos ni funciones de IA empaquetadas."
 
 # Rebuild after configuring the optional Freesound repository secret.
+
+# Rebuild after updating the Freesound API integration.
