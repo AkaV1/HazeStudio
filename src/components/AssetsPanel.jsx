@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LuImport, LuType, LuSticker, LuSparkles, LuArrowLeftRight, LuMusic, LuPlus, LuPlay, LuPause,
   LuFilm, LuImage, LuMusic2, LuUpload, LuLoader, LuWandSparkles, LuCaptions, LuBrain,
@@ -9,7 +9,8 @@ import {
 import {
   TEXT_TEMPLATES, STICKER_CATEGORIES, EFFECTS, TRANSITIONS, LUTS, DEFAULT_TEXT_STYLE, fontCss,
 } from '../lib/presets.js';
-import { importFiles } from '../lib/media.js';
+import { importFiles, addSavedAudioToProject } from '../lib/media.js';
+import { listAudioLibrary, deleteAudioLibrary } from '../lib/db.js';
 import { Segmented } from './ui.jsx';
 import { stopPreview } from '../lib/synth.js';
 import { assetPointerProps } from '../lib/assetDrag.js';
@@ -346,6 +347,14 @@ function pixabaySearchUrl(type, query) {
 
 function AudioTab() {
   const inputRef = useRef(null);
+  const [savedAudio, setSavedAudio] = useState([]);
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const refreshSaved = async () => {
+    try { setSavedAudio((await listAudioLibrary()).sort((a, b) => b.created - a.created)); }
+    catch { toast('No se pudo cargar la biblioteca guardada'); }
+    finally { setLoadingSaved(false); }
+  };
+  useEffect(() => { refreshSaved(); }, []);
   const [searchType, setSearchType] = useState('music');
   const [query, setQuery] = useState('');
   const searchUrl = pixabaySearchUrl(searchType, query || (searchType === 'music' ? 'music' : 'sound-effects'));
@@ -405,6 +414,28 @@ function AudioTab() {
           <LuUpload size={15} /> Importar audio descargado
         </button>
       </div>
+      <section className="mb-4">
+        <Title hint="Se conserva en este dispositivo aunque cierres LineCut o cambies de proyecto">Mi biblioteca guardada</Title>
+        {loadingSaved ? (
+          <p className="px-3 py-3 text-[11px] text-muted">Cargando audios guardados…</p>
+        ) : savedAudio.length === 0 ? (
+          <p className="mx-3 rounded-lg bg-white/5 p-3 text-[11px] text-muted">Todavía no hay audios guardados. Importa uno descargado de Pixabay y aparecerá aquí automáticamente.</p>
+        ) : (
+          <div className="space-y-2 px-3">
+            {savedAudio.map((audio) => (
+              <div key={audio.id} className="flex items-center gap-2 rounded-lg border border-line bg-panel2 p-2">
+                <LuMusic2 size={17} className="shrink-0 text-accent" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[11px] font-medium">{audio.name}</div>
+                  <div className="text-[10px] text-muted">{audio.duration ? shortTime(audio.duration) : 'Audio guardado'} · {(audio.size / 1024 / 1024).toFixed(1)} MB</div>
+                </div>
+                <button type="button" onClick={async () => { await addSavedAudioToProject(audio.id); }} className="rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-semibold text-on-accent">Añadir</button>
+                <button type="button" title="Eliminar de la biblioteca" onClick={async () => { await deleteAudioLibrary(audio.id); await refreshSaved(); }} className="rounded-md border border-line px-2 py-1.5 text-[10px] text-muted hover:text-white">×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       {PIXABAY_AUDIO_COLLECTIONS.map((section) => (
         <section key={section.group} className="mb-4">
           <Title>{section.group}</Title>
