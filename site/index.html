@@ -120,7 +120,7 @@ footer a{margin-right:16px}
 
 <section id="estado">
   <h3 class="sub">Estado: beta</h3>
-  <p class="txt">Es un proyecto en desarrollo y puede fallar o cambiar entre versiones. Todavía no incluye quitar fondo, estabilizar video ni exportar en 4K con HEVC. Algunas funciones (grabar voz en el ordenador, locución, Whisper en instalaciones reales) se han probado poco. Si algo no funciona, cuéntalo en <a href="https://github.com/AkaV1/VideoEditor/issues">Issues de GitHub</a>.</p>
+  <p class="txt">Es un proyecto en desarrollo y puede fallar o cambiar entre versiones. Todavía no incluye quitar fondo, estabilizar video ni exportar en 4K con HEVC. Algunas funciones (grabar voz en el ordenador, locución, Whisper en instalaciones reales) se han probado poco. Si algo no funciona, cuéntalo en <a href="https://github.com/AkaV1/hazestudio/issues">Issues de GitHub</a>.</p>
 </section>
 
 </main>
@@ -135,7 +135,7 @@ const mb=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':Math.round(n/1e6)+' MB';
 const ua=navigator.userAgent;
 const os=/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/Linux|X11/i.test(ua)&&!/Android/i.test(ua)?'linux':'';
 const PLAT=[
- {id:'android',name:'Android',note:'Android 7 o superior. La versión sin IA se actualiza desde la nueva línea de lanzamientos de Haze Studio.',tag:/^linecut-\d+$/,files:[
+ {id:'android',name:'Android',note:'Android 7 o superior. La versión sin IA se actualiza desde la nueva línea de lanzamientos de Haze Studio.',tag:/^linecut-(?:no-ai-\d+|\d+)$/,files:[
    ['LineCut-sin-IA.apk','Sin IA','La más ligera'],['LineCut-IA-liviana.apk','IA liviana','Asistente que conversa (Qwen 0.5B)'],['LineCut-IA-potente.apk','IA potente','Respuestas más largas (Qwen 1.5B), pesa más']]},
  {id:'windows',name:'Windows',note:'Windows 10 y 11, 64 bits.',tag:/^linecut-windows-\d+$/,files:[
    ['LineCut-Setup.exe','Instalador','Instala y crea acceso directo'],['LineCut-Windows.zip','ZIP portable','Se descomprime y se ejecuta, sin instalar']]},
