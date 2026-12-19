@@ -316,7 +316,7 @@ function TransitionGlyph({ id }) {
 
 // ------------------------------------------------------------------- Audio
 function kenneyAssetUrl(path) {
-  return new URL(path.replace(/^\\/+/, ''), document.baseURI).toString();
+  return new URL(path.startsWith('/') ? path.slice(1) : path, document.baseURI).toString();
 }
 
 function AudioTab() {
