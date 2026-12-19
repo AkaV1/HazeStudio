@@ -315,35 +315,77 @@ function TransitionGlyph({ id }) {
 
 // ------------------------------------------------------------------- Audio
 const PIXABAY_AUDIO_COLLECTIONS = [
-  { group: 'Música', items: [
-    ['Cinemática', 'music/search/cinematic/'],
-    ['Ambiental', 'music/search/ambient/'],
-    ['Lo-fi', 'music/search/lofi/'],
-    ['Electrónica', 'music/search/electronic/'],
-    ['Inspiradora', 'music/search/inspiring/'],
-    ['Relajante', 'music/search/relaxing/'],
+  { group: 'Música', base: 'music', items: [
+    ['Cinemática', 'cinematic'],
+    ['Ambiental', 'ambient'],
+    ['Lo-fi', 'lofi'],
+    ['Electrónica', 'electronic'],
+    ['Inspiradora', 'inspiring'],
+    ['Relajante', 'relaxing'],
+    ['Épica', 'epic'],
+    ['Corporativa', 'corporate'],
   ]},
-  { group: 'Efectos de sonido', items: [
-    ['Transiciones y whoosh', 'sound-effects/search/whoosh/'],
-    ['Impactos', 'sound-effects/search/impact/'],
-    ['Pop y burbujas', 'sound-effects/search/pop/'],
-    ['Notificaciones', 'sound-effects/search/notification/'],
-    ['Ambientes', 'sound-effects/search/ambience/'],
-    ['Lluvia y naturaleza', 'sound-effects/search/rain/'],
-    ['Glitch y digital', 'sound-effects/search/glitch/'],
-    ['Cámara', 'sound-effects/search/camera/'],
+  { group: 'Efectos de sonido', base: 'sound-effects', items: [
+    ['Transiciones y whoosh', 'whoosh'],
+    ['Impactos', 'impact'],
+    ['Pop y burbujas', 'pop'],
+    ['Notificaciones', 'notification'],
+    ['Ambientes', 'ambience'],
+    ['Lluvia y naturaleza', 'rain'],
+    ['Glitch y digital', 'glitch'],
+    ['Cámara', 'camera'],
+    ['Pasos', 'footsteps'],
+    ['UI y botones', 'interface'],
   ]},
 ];
 
+function pixabaySearchUrl(type, query) {
+  const term = query.trim().replace(/\\s+/g, '-');
+  return `https://pixabay.com/${type}/search/${encodeURIComponent(term)}/`;
+}
+
 function AudioTab() {
   const inputRef = useRef(null);
+  const [searchType, setSearchType] = useState('music');
+  const [query, setQuery] = useState('');
+  const searchUrl = pixabaySearchUrl(searchType, query || (searchType === 'music' ? 'music' : 'sound-effects'));
   return (
     <div className="h-full overflow-y-auto pb-4">
       <div className="m-3 rounded-xl border border-line bg-panel2 p-3">
-        <div className="text-[13px] font-semibold">Audio de Pixabay</div>
+        <div className="flex items-center gap-2 text-[13px] font-semibold">
+          <LuMusic size={16} className="text-accent" /> Biblioteca de audio de Pixabay
+        </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted">
-          Explora música y efectos de sonido gratuitos. Abre una colección, descarga el audio desde Pixabay y después impórtalo aquí para editarlo en tu proyecto.
+          Busca música y efectos en Pixabay. Al descargar, el archivo procede directamente de Pixabay; después vuelve aquí para importarlo a tu proyecto.
         </p>
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-black/20 p-1">
+          <button type="button" onClick={() => setSearchType('music')} className={`rounded-md px-2 py-2 text-[11px] font-medium ${searchType === 'music' ? 'bg-accent text-on-accent' : 'text-muted hover:text-white'}`}>
+            Música
+          </button>
+          <button type="button" onClick={() => setSearchType('sound-effects')} className={`rounded-md px-2 py-2 text-[11px] font-medium ${searchType === 'sound-effects' ? 'bg-accent text-on-accent' : 'text-muted hover:text-white'}`}>
+            Efectos de sonido
+          </button>
+        </div>
+        <label className="mt-3 block text-[11px] font-medium text-[#c9c9d2]" htmlFor="pixabay-audio-search">Buscar en Pixabay</label>
+        <input
+          id="pixabay-audio-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') window.open(searchUrl, '_blank', 'noopener,noreferrer');
+          }}
+          placeholder={searchType === 'music' ? 'Ej. cinematic, piano, lo-fi…' : 'Ej. whoosh, lluvia, pasos…'}
+          className="mt-1 w-full rounded-lg border border-line bg-hdr px-3 py-2 text-[12px] text-white outline-none focus:border-accent"
+        />
+        <a
+          href={searchUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2.5 text-[12px] font-semibold text-on-accent"
+        >
+          Buscar y descargar en Pixabay <span aria-hidden="true">↗</span>
+        </a>
         <input
           ref={inputRef}
           type="file"
@@ -356,8 +398,9 @@ function AudioTab() {
           }}
         />
         <button
+          type="button"
           onClick={() => inputRef.current?.click()}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-on-accent"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-hdr px-3 py-2 text-[12px] font-medium text-[#d7d7df] hover:border-accent/60"
         >
           <LuUpload size={15} /> Importar audio descargado
         </button>
@@ -366,12 +409,12 @@ function AudioTab() {
         <section key={section.group} className="mb-4">
           <Title>{section.group}</Title>
           <div className="grid grid-cols-2 gap-2 px-3">
-            {section.items.map(([label, path]) => (
+            {section.items.map(([label, term]) => (
               <a
-                key={path}
-                href={`https://pixabay.com/${path}`}
+                key={term}
+                href={pixabaySearchUrl(section.base, term)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line bg-panel2 px-3 py-2 text-[12px] hover:border-accent/70 hover:bg-white/5"
               >
                 <span>{label}</span>
@@ -382,7 +425,7 @@ function AudioTab() {
         </section>
       ))}
       <p className="mx-3 rounded-lg bg-white/5 p-3 text-[10px] leading-relaxed text-muted">
-        Los audios importados aparecerán en Medios y podrás arrastrarlos a la línea de tiempo. Pixabay permite usar su contenido en proyectos, pero no redistribuir los archivos originales como una biblioteca de descargas independiente.
+        Después de descargar desde Pixabay, toca «Importar audio descargado». El archivo aparecerá en Medios y podrás añadirlo o arrastrarlo a la línea de tiempo. Las descargas y sus condiciones de uso se gestionan directamente en Pixabay.
       </p>
     </div>
   );
