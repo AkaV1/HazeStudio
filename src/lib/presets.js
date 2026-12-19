@@ -162,6 +162,16 @@ export const LUTS = [
   { id: 'drama', label: 'Dramático', css: 'contrast(1.4) saturate(0.7) brightness(0.9)', swatch: 'linear-gradient(135deg,#1a1a1a,#8a8a8a)' },
   { id: 'fade', label: 'Desvanecido', css: 'contrast(0.85) brightness(1.1) saturate(0.8)', swatch: 'linear-gradient(135deg,#b8b8c8,#f0e8f0)' },
   { id: 'pop', label: 'Pop', css: 'saturate(1.8) contrast(1.05) hue-rotate(5deg)', swatch: 'linear-gradient(135deg,#00e1ff,#ff2bd6)' },
+  { id: 'noir', label: 'Noir', css: 'grayscale(1) contrast(1.35) brightness(0.88)', swatch: 'linear-gradient(135deg,#090909,#b8b8b8)' },
+  { id: 'sunset', label: 'Atardecer', css: 'sepia(0.28) saturate(1.45) hue-rotate(-18deg) contrast(1.08)', swatch: 'linear-gradient(135deg,#f97316,#7c2d12)' },
+  { id: 'golden', label: 'Dorado', css: 'sepia(0.32) saturate(1.35) hue-rotate(-8deg) brightness(1.06)', swatch: 'linear-gradient(135deg,#f59e0b,#fde68a)' },
+  { id: 'arctic', label: 'Ártico', css: 'saturate(0.9) hue-rotate(18deg) contrast(1.08) brightness(1.04)', swatch: 'linear-gradient(135deg,#0e7490,#cffafe)' },
+  { id: 'forest', label: 'Naturaleza', css: 'saturate(1.28) hue-rotate(-12deg) contrast(1.04)', swatch: 'linear-gradient(135deg,#14532d,#86efac)' },
+  { id: 'night', label: 'Noche', css: 'brightness(0.72) contrast(1.22) saturate(0.85) hue-rotate(12deg)', swatch: 'linear-gradient(135deg,#111827,#312e81)' },
+  { id: 'soft', label: 'Suave', css: 'brightness(1.06) contrast(0.88) saturate(0.86)', swatch: 'linear-gradient(135deg,#fbcfe8,#e0e7ff)' },
+  { id: 'dreamy', label: 'Onírico', css: 'brightness(1.08) contrast(0.9) saturate(1.18) blur(0.15px)', swatch: 'linear-gradient(135deg,#c4b5fd,#fbcfe8)' },
+  { id: 'monoBlue', label: 'Monocromo azul', css: 'grayscale(0.65) sepia(0.2) hue-rotate(165deg) saturate(1.3)', swatch: 'linear-gradient(135deg,#172554,#93c5fd)' },
+  { id: 'film', label: 'Película', css: 'contrast(1.12) saturate(0.82) sepia(0.12) brightness(0.98)', swatch: 'linear-gradient(135deg,#78350f,#fcd34d)' },
 ];
 export const lutCss = (id) => LUTS.find((l) => l.id === id)?.css ?? '';
 
