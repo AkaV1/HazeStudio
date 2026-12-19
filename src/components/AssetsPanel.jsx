@@ -401,8 +401,11 @@ function AudioTab() {
           accept="audio/*"
           multiple
           className="hidden"
-          onChange={(e) => {
-            if (e.target.files?.length) importFiles(e.target.files);
+          onChange={async (e) => {
+            if (e.target.files?.length) {
+              await importFiles(e.target.files);
+              await refreshSaved();
+            }
             e.target.value = '';
           }}
         />
