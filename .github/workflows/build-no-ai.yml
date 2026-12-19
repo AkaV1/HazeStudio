@@ -69,3 +69,5 @@ jobs:
           gh release create "linecut-no-ai-${{ github.run_number }}" apks/LineCut-sin-IA.apk \
             --title "LineCut sin IA - build ${{ github.run_number }}" \
             --notes "Compilación de la rama profesional sin modelos ni funciones de IA empaquetadas."
+
+# Rebuild after configuring the optional Freesound repository secret.
