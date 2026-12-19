@@ -27,7 +27,7 @@ MAX_PER_QUERY = 8
 FIELDS = "id,name,username,license,duration,previews,url,original_filename"
 
 def get_json(url):
-    req = Request(url, headers={"Authorization": f"Token {API_KEY}", "User-Agent": "LineCut-AudioLibrary/1.0"})
+    req = Request(url, headers={"User-Agent": "LineCut-AudioLibrary/1.0"})
     with urlopen(req, timeout=45) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -43,8 +43,9 @@ for label, query, category in QUERIES:
         "fields": FIELDS,
         "page_size": 40,
         "page": 1,
+        "token": API_KEY,
     })
-    payload = get_json(f"https://freesound.org/apiv2/search/text/?{params}")
+    payload = get_json(f"https://freesound.org/apiv2/search/?{params}")
     added = 0
     for sound in payload.get("results", []):
         if added >= MAX_PER_QUERY:
