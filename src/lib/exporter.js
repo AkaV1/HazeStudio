@@ -18,7 +18,7 @@ export const pickMime = () =>
   typeof MediaRecorder === 'undefined' ? null : MIMES.find((m) => MediaRecorder.isTypeSupported(m)) ?? null;
 
 const even = (n) => Math.max(2, Math.round(n / 2) * 2);
-const bitrate = (res, fps) => Math.round(({ 480: 2.5e6, 720: 6e6, 1080: 10e6 }[res] ?? 6e6) * (fps / 30));
+const bitrate = (res, fps) => Math.round(({ 480: 2.5e6, 720: 6e6, 1080: 10e6, 1440: 24e6, 2160: 45e6 }[res] ?? 6e6) * (fps / 30));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let session = null;
