@@ -2,7 +2,7 @@
 import { loadAnim } from './anim.js';
 import { uid } from './time.js';
 import { addMedia, updateMedia, toast, getState, addAsset, mainEnd, seek, selectClip } from '../store/store.js';
-import { putBlob } from './db.js';
+import { putBlob, putAudioLibrary, getAudioLibrary } from './db.js';
 
 const EXT = {
   video: /\.(mp4|m4v|mov|webm|mkv|3gp|avi|ogv)$/i,
@@ -197,6 +197,9 @@ export async function importFile(file) {
   }
   try {
     await putBlob(pid, id, file);
+    if (kind === 'audio') {
+      await putAudioLibrary({ id, name: file.name || 'Audio', duration: item.duration, size: file.size, type: file.type || 'audio/*', created: Date.now(), blob: file });
+    }
   } catch (e) {
     URL.revokeObjectURL(url);
     throw new Error('No se pudo guardar el archivo en LineCut. Comprueba el espacio disponible e inténtalo de nuevo.');
@@ -254,4 +257,16 @@ export async function importFiles(fileList, { add } = {}) {
     toast(ids.length === 1 ? 'Añadido a la línea de tiempo' : `${ids.length} medios añadidos`);
   } else if (ids.length) toast(ids.length === 1 ? 'Medio importado' : `${ids.length} medios importados`);
   return ids;
+}
+
+
+// Recupera un audio de la biblioteca global y lo incorpora al proyecto abierto.
+export async function addSavedAudioToProject(id) {
+  const saved = await getAudioLibrary(id);
+  if (!saved?.blob) {
+    toast('No se pudo encontrar el audio guardado');
+    return null;
+  }
+  const file = new File([saved.blob], saved.name || 'Audio', { type: saved.type || saved.blob.type || 'audio/mpeg' });
+  return importFile(file);
 }
