@@ -126,16 +126,16 @@ footer a{margin-right:16px}
 </main>
 
 <footer><div class="wrap">
-  <a href="https://github.com/AkaV1/VideoEditor">Código en GitHub</a><a href="https://github.com/AkaV1/VideoEditor/releases">Todas las versiones</a><a href="https://github.com/AkaV1/VideoEditor/issues">Reportar un problema</a>
+  <a href="https://github.com/AkaV1/hazestudio">Código en GitHub</a><a href="https://github.com/AkaV1/hazestudio/releases">Todas las versiones</a><a href="https://github.com/AkaV1/hazestudio/issues">Reportar un problema</a>
 </div></footer>
 
 <script>
-const REPO='AkaV1/VideoEditor';
+const REPO='AkaV1/hazestudio';
 const mb=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':Math.round(n/1e6)+' MB';
 const ua=navigator.userAgent;
 const os=/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/Linux|X11/i.test(ua)&&!/Android/i.test(ua)?'linux':'';
 const PLAT=[
- {id:'android',name:'Android',note:'Android 7 o superior. Elige según si quieres el asistente de IA dentro de la app.',tag:/^linecut-\d+$/,files:[
+ {id:'android',name:'Android',note:'Android 7 o superior. La versión sin IA se actualiza desde la nueva línea de lanzamientos de Haze Studio.',tag:/^linecut-\d+$/,files:[
    ['LineCut-sin-IA.apk','Sin IA','La más ligera'],['LineCut-IA-liviana.apk','IA liviana','Asistente que conversa (Qwen 0.5B)'],['LineCut-IA-potente.apk','IA potente','Respuestas más largas (Qwen 1.5B), pesa más']]},
  {id:'windows',name:'Windows',note:'Windows 10 y 11, 64 bits.',tag:/^linecut-windows-\d+$/,files:[
    ['LineCut-Setup.exe','Instalador','Instala y crea acceso directo'],['LineCut-Windows.zip','ZIP portable','Se descomprime y se ejecuta, sin instalar']]},
